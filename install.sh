@@ -1,21 +1,21 @@
 #!/bin/sh
-# Install EDA INSTALLER system-wide. Run from a clone:  ./install.sh
+# Install EDA BOX system-wide. Run from a clone:  ./install.sh
 #
 # Puts files under /opt, never under $HOME. Asks for your sudo password once, only if a
 # target directory is not writable by you.
 #
-#   --prefix DIR      project files         (default /opt/eda-installer)
+#   --prefix DIR      project files         (default /opt/eda-box)
 #   --workspace DIR   mounted at /work      (default /opt/eda-work, owned by you)
 #   --bin-dir DIR     where `eda` is linked (default /usr/local/bin)
-#   --conf FILE       config file           (default /etc/eda-installer.conf)
+#   --conf FILE       config file           (default /etc/eda-box.conf)
 #   --no-setup        do not offer the image/PDK dialog afterwards
 set -eu
 
 SRC=$(cd "$(dirname "$0")" && pwd)
-PREFIX=${EDA_PREFIX:-/opt/eda-installer}
+PREFIX=${EDA_PREFIX:-/opt/eda-box}
 WORKSPACE=${EDA_WORKSPACE:-/opt/eda-work}
 BIN_DIR=${EDA_BIN_DIR:-/usr/local/bin}
-CONF=${EDA_CONF_FILE:-/etc/eda-installer.conf}
+CONF=${EDA_CONF_FILE:-/etc/eda-box.conf}
 RUN_SETUP=1
 
 while [ "$#" -gt 0 ]; do
@@ -91,7 +91,7 @@ $SUDO chown "$OWNER:$GROUP" "$WORKSPACE"
 
 echo "install: writing $CONF"
 $SUDO mkdir -p "$(dirname "$CONF")"
-printf '# Written by EDA INSTALLER install.sh. Environment variables override these.\nEDA_WORKSPACE=%s\nEDA_VOL=eda-state\nEDA_IMAGE=eda:librelane\n' \
+printf '# Written by EDA BOX install.sh. Environment variables override these.\nEDA_WORKSPACE=%s\nEDA_VOL=eda-state\nEDA_IMAGE=eda:librelane\n' \
   "$WORKSPACE" | $SUDO tee "$CONF" >/dev/null
 
 echo "install: linking $BIN_DIR/eda"

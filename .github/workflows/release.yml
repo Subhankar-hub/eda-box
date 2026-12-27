@@ -17,7 +17,7 @@ jobs:
       - name: Build tarball and checksum
         run: |
           V=${GITHUB_REF_NAME}
-          N=eda-installer-$V
+          N=eda-box-$V
           mkdir -p dist/$N
           echo "${V#v}" > VERSION
           cp -R bin lib examples docs tests install.sh uninstall.sh bootstrap.sh \
@@ -28,6 +28,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/eda-installer-*.tar.gz
-            dist/eda-installer-*.tar.gz.sha256
+            dist/eda-box-*.tar.gz
+            dist/eda-box-*.tar.gz.sha256
             dist/bootstrap.sh

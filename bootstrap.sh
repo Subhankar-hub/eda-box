@@ -1,18 +1,18 @@
 #!/bin/sh
 # One-line installer:
-#   curl -fsSL https://github.com/OWNER/eda-installer/releases/download/v0.1.0/bootstrap.sh | sh
+#   curl -fsSL https://github.com/OWNER/eda-box/releases/download/v0.1.0/bootstrap.sh | sh
 # It downloads one pinned release tarball, verifies its SHA-256, and runs install.sh.
 # To read before you run: download this file, inspect it, then `sh bootstrap.sh`,
 # or skip it with `git clone ... && ./install.sh`.
 #
-# Environment: EDA_INSTALLER_REPO, EDA_INSTALLER_VERSION, EDA_INSTALLER_BASE_URL (tests), and
+# Environment: EDA_BOX_REPO, EDA_BOX_VERSION, EDA_BOX_BASE_URL (tests), and
 # any install.sh option via INSTALL_ARGS.
 set -eu
 
-REPO=${EDA_INSTALLER_REPO:-OWNER/eda-installer}
-VERSION=${EDA_INSTALLER_VERSION:-v0.1.0}
-BASE=${EDA_INSTALLER_BASE_URL:-https://github.com/$REPO/releases/download/$VERSION}
-NAME=eda-installer-$VERSION
+REPO=${EDA_BOX_REPO:-OWNER/eda-box}
+VERSION=${EDA_BOX_VERSION:-v0.1.0}
+BASE=${EDA_BOX_BASE_URL:-https://github.com/$REPO/releases/download/$VERSION}
+NAME=eda-box-$VERSION
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM

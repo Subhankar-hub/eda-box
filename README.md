@@ -1,11 +1,11 @@
-# EDA INSTALLER (Open-Source Toolchain)
+# EDA BOX - One Stop For Open-Source Chip Design Toolchain
 
 Run LibreLane (RTL to GDS), Yosys, OpenROAD, Magic, KLayout and the open PDKs in Docker with one
 command. KLayout, Magic and OpenROAD windows open on your desktop. Nothing is installed
 on the host except a launcher called `eda`.
 
 ```
-git clone https://github.com/OWNER/eda-installer && cd eda-installer
+git clone https://github.com/Subhankar-hub/eda-box && cd eda-box
 ./install.sh          # asks for your sudo password once; installs under /opt
 eda                   # first run opens a dialog: pick the image and the PDKs
 ```
@@ -16,9 +16,9 @@ Prefer a single line? See [One-line install](#one-line-install).
 
 | Piece | Where |
 | --- | --- |
-| Project files | `/opt/eda-installer` |
+| Project files | `/opt/eda-box` |
 | Workspace (mounted at `/work`, owned by you) | `/opt/eda-work` |
-| Config | `/etc/eda-installer.conf` |
+| Config | `/etc/eda-box.conf` |
 | Command | `/usr/local/bin/eda` |
 | PDKs, caches, shell state | Docker volume `eda-state` |
 | Tools | Docker image `eda:librelane` (from `ghcr.io/librelane/librelane`) |
@@ -78,7 +78,7 @@ PDKs are fetched with `ciel` into `/eda-home/pdk` inside the volume (`PDK_ROOT`)
 
 ### Configuration
 
-Environment variables override `/etc/eda-installer.conf`, which overrides the defaults.
+Environment variables override `/etc/eda-box.conf`, which overrides the defaults.
 
 | Variable | Default |
 | --- | --- |
@@ -91,7 +91,7 @@ Environment variables override `/etc/eda-installer.conf`, which overrides the de
 ## One-line install
 
 ```
-curl -fsSL https://github.com/OWNER/eda-installer/releases/download/v0.1.0/bootstrap.sh | sh
+curl -fsSL https://github.com/OWNER/eda-box/releases/download/v0.1.0/bootstrap.sh | sh
 ```
 
 It downloads one pinned release tarball, verifies its SHA-256, and runs `install.sh`. To inspect
@@ -101,8 +101,8 @@ first, download `bootstrap.sh`, read it, then run `sh bootstrap.sh`. Pass instal
 ## Uninstall
 
 ```
-/opt/eda-installer/uninstall.sh          # asks before deleting the volume and images
-/opt/eda-installer/uninstall.sh --purge  # deletes the volume and images without asking
+/opt/eda-box/uninstall.sh          # asks before deleting the volume and images
+/opt/eda-box/uninstall.sh --purge  # deletes the volume and images without asking
 ```
 
 Your workspace is never deleted.

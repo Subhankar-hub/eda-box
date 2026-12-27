@@ -142,7 +142,7 @@ contains "examples lists counter" "$out" "counter"
 
 # ---- install / uninstall -------------------------------------------------------------
 fresh i
-P=$TMP/inst/opt/eda-installer; W=$TMP/inst/opt/eda-work; B=$TMP/inst/bin; C=$TMP/inst/etc/eda.conf
+P=$TMP/inst/opt/eda-box; W=$TMP/inst/opt/eda-work; B=$TMP/inst/bin; C=$TMP/inst/etc/eda.conf
 (cd "$ROOT" && ./install.sh --prefix "$P" --workspace "$W" --bin-dir "$B" --conf "$C" --no-setup) >"$TMP/out" 2>&1
 [ -x "$P/bin/eda" ] && ok "install copies launcher" || fail "install copies launcher" "$(tail -3 "$TMP/out")"
 [ -L "$B/eda" ] && ok "install links eda" || fail "install links eda"
@@ -162,19 +162,19 @@ contains "uninstall keeps docker volume without --purge" "$(cat "$MOCK_STATE/vol
 
 # ---- bootstrap -----------------------------------------------------------------------
 fresh b
-V=v9.9.9; N=eda-installer-$V; R=$TMP/rel; mkdir -p "$R/pkg"
+V=v9.9.9; N=eda-box-$V; R=$TMP/rel; mkdir -p "$R/pkg"
 cp -R "$ROOT" "$R/pkg/$N"; rm -rf "$R/pkg/$N/.git"
 (cd "$R/pkg" && tar -czf "$R/$N.tar.gz" "$N")
 if command -v sha256sum >/dev/null 2>&1; then sum=$(sha256sum "$R/$N.tar.gz" | awk '{print $1}'); else sum=$(shasum -a 256 "$R/$N.tar.gz" | awk '{print $1}'); fi
 echo "$sum  $N.tar.gz" >"$R/$N.tar.gz.sha256"
-BP=$TMP/boot/eda-installer; BW=$TMP/boot/work; BB=$TMP/boot/bin; BC=$TMP/boot/eda.conf
-EDA_INSTALLER_VERSION=$V EDA_INSTALLER_BASE_URL=file://$R \
+BP=$TMP/boot/eda-box; BW=$TMP/boot/work; BB=$TMP/boot/bin; BC=$TMP/boot/eda.conf
+EDA_BOX_VERSION=$V EDA_BOX_BASE_URL=file://$R \
   INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
   sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null
 [ -x "$BP/bin/eda" ] && ok "bootstrap installs a verified release" || fail "bootstrap installs" "$(tail -4 "$TMP/out")"
 echo "deadbeef  $N.tar.gz" >"$R/$N.tar.gz.sha256"
 rm -rf "$TMP/boot"
-EDA_INSTALLER_VERSION=$V EDA_INSTALLER_BASE_URL=file://$R \
+EDA_BOX_VERSION=$V EDA_BOX_BASE_URL=file://$R \
   INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
   sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null; rc=$?
 [ "$rc" -ne 0 ] && [ ! -e "$BP" ] && ok "bootstrap aborts on checksum mismatch" || fail "bootstrap checksum mismatch"

@@ -1,6 +1,7 @@
 #!/bin/sh
-# EDA INSTALLER (Open-Source Toolchain): run LibreLane/OpenLane, Yosys, OpenROAD, Magic, KLayout
-# and friends in Docker, with PDKs kept in a Docker volume and host GUI support.
+# EDA BOX - One Stop For Open-Source Chip Design Toolchain.
+# Runs LibreLane/OpenLane, Yosys, OpenROAD, Magic, KLayout and friends in Docker,
+# with PDKs kept in a Docker volume and host GUI support.
 #
 #   eda                      shell in the container, at /work (= the workspace)
 #   eda <command> [args]     run one command, e.g. eda librelane config.yaml
@@ -80,7 +81,7 @@ if [ "${1:-}" = "--no-gui" ]; then EDA_NO_GUI=1; shift; fi
 
 case "${1:-}" in
   --help|-h) usage; exit 0 ;;
-  --version) echo "eda-installer $(cat "$EDA_ROOT/VERSION" 2>/dev/null || echo dev)"; exit 0 ;;
+  --version) echo "eda-box $(cat "$EDA_ROOT/VERSION" 2>/dev/null || echo dev)"; exit 0 ;;
   --print-workspace) echo "$EDA_WORKSPACE"; exit 0 ;;
   --examples)
     ls "$EDA_ROOT/examples" 2>/dev/null || true

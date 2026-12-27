@@ -4,9 +4,9 @@
 #   --purge       also remove the Docker volume and eda:* images without asking
 set -eu
 
-PREFIX=${EDA_PREFIX:-/opt/eda-installer}
+PREFIX=${EDA_PREFIX:-/opt/eda-box}
 BIN_DIR=${EDA_BIN_DIR:-/usr/local/bin}
-CONF=${EDA_CONF_FILE:-/etc/eda-installer.conf}
+CONF=${EDA_CONF_FILE:-/etc/eda-box.conf}
 PURGE=0
 while [ "$#" -gt 0 ]; do
   case $1 in

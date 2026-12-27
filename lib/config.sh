@@ -1,7 +1,7 @@
-# Configuration. Sourced by bin/eda. Precedence: environment > /etc/eda-installer.conf > defaults.
+# Configuration. Sourced by bin/eda. Precedence: environment > /etc/eda-box.conf > defaults.
 # The conf file is plain KEY=VALUE shell, written by install.sh.
 
-EDA_CONF_FILE=${EDA_CONF_FILE:-/etc/eda-installer.conf}
+EDA_CONF_FILE=${EDA_CONF_FILE:-/etc/eda-box.conf}
 
 # Remember environment overrides, load the conf file, then re-apply the overrides.
 _eda_keys="EDA_WORKSPACE EDA_VOL EDA_IMAGE EDA_NAME EDA_LIBRELANE_TAG"
