@@ -22,6 +22,6 @@ Findings, checked 2026-12-27:
 The GitHub mark in the header links to the repository, as GitHub's logo
 guidelines allow for linking to GitHub.
 
-Fonts: IBM Plex Sans and IBM Plex Mono, latin subset, from IBM's official
+Fonts: IBM Plex Sans, IBM Plex Mono and IBM Plex Serif (light theme), latin subset, from IBM's official
 release (https://github.com/IBM/plex), SIL Open Font License 1.1. See
 `public/fonts/OFL-LICENSE.txt`.

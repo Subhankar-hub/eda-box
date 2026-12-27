@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { NAV_SECTIONS, REPO_URL } from '../../content/site'
 import { useActiveMarker } from '../../hooks/useActiveMarker'
 import { Icon } from '../ui/Icon'
+import { ThemeToggle } from './ThemeToggle'
 
 export function SiteHeader() {
   const { pathname } = useLocation()
@@ -76,6 +77,8 @@ export function SiteHeader() {
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </nav>
+
+        <ThemeToggle />
       </div>
     </header>
   )

@@ -189,7 +189,7 @@
 .doc-note-info {
   color: var(--text-2);
   background: var(--cyan-soft);
-  border: 1px solid rgb(103 232 249 / 0.22);
+  border: 1px solid var(--cyan-line);
 }
 
 .doc-note-info .icon {
@@ -198,8 +198,8 @@
 
 .doc-note-warn {
   color: var(--text);
-  background: rgb(245 200 106 / 0.07);
-  border: 1px solid rgb(245 200 106 / 0.28);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-line);
 }
 
 .doc-note-warn .icon {
@@ -224,7 +224,7 @@
     z-index: 20;
     margin-inline: calc(-1 * var(--gutter));
     padding-inline: var(--gutter);
-    background: rgb(10 12 19 / 0.92);
+    background: var(--header-bg-solid);
     border-bottom: 1px solid var(--border);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);

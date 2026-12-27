@@ -8,7 +8,13 @@ export function RichText({ text }: { text: string }) {
   const parts = text.split(TOKEN)
   const out: ReactNode[] = parts.map((part, i) => {
     if (part.startsWith('`') && part.endsWith('`') && part.length > 1) {
-      return <code key={i}>{part.slice(1, -1)}</code>
+      const code = part.slice(1, -1)
+      // Short snippets such as `eda-state` should not break at a hyphen.
+      return (
+        <code key={i} className={code.length <= 24 ? 'nowrap' : undefined}>
+          {code}
+        </code>
+      )
     }
     if (part.startsWith('**') && part.endsWith('**') && part.length > 3) {
       return <strong key={i}>{part.slice(2, -2)}</strong>

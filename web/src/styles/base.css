@@ -20,7 +20,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--fs-base);
   line-height: 1.6;
   color: var(--text);
@@ -41,6 +41,7 @@ h2,
 h3,
 h4 {
   margin: 0;
+  font-family: var(--font-heading);
   color: var(--text);
   line-height: 1.2;
   text-wrap: balance;
@@ -54,13 +55,13 @@ p {
 a {
   color: var(--violet-text);
   text-decoration: underline;
-  text-decoration-color: rgb(184 164 251 / 0.35);
+  text-decoration-color: var(--link-underline);
   text-underline-offset: 3px;
   transition: color var(--dur) var(--ease), text-decoration-color var(--dur) var(--ease);
 }
 
 a:hover {
-  color: #d4c8fd;
+  color: var(--link-hover);
   text-decoration-color: currentColor;
 }
 
@@ -91,6 +92,70 @@ button {
   color: inherit;
 }
 
+/* Interface elements stay in sans in both themes. */
+.site-header,
+.btn,
+.copy-btn,
+.nav-link,
+.brand,
+.footer-nav,
+.toc,
+.docs-nav-mobile summary,
+.flow-stage,
+.flow-stage .flow-name,
+.badge,
+.status,
+.data-table th {
+  font-family: var(--font-sans);
+}
+
+/* Small mono labels keep mono. */
+.flow-stage .flow-index,
+.flow-stage .flow-tools,
+.data-table th {
+  font-family: var(--font-mono);
+}
+
+/* Theme switching should not animate every color on the page. */
+:root[data-theme-switching] *,
+:root[data-theme-switching] *::before,
+:root[data-theme-switching] *::after {
+  transition: none !important;
+}
+
+/* Textbook light theme: serif headings need normal spacing, and the page
+   drops decoration such as card lift and glows. */
+:root[data-theme='light'] {
+  --fs-h1: clamp(2.2rem, 1.4rem + 3.2vw, 3.6rem);
+}
+
+:root[data-theme='light'] body {
+  line-height: 1.68;
+  font-size: 1.0625rem;
+}
+
+:root[data-theme='light'] .hero-title,
+:root[data-theme='light'] .section-head h2,
+:root[data-theme='light'] .docs-hero h1,
+:root[data-theme='light'] .not-found h1,
+:root[data-theme='light'] .doc-section h2 {
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+:root[data-theme='light'] .hero-title {
+  line-height: 1.1;
+}
+
+:root[data-theme='light'] .tool-card:hover {
+  transform: none;
+}
+
+:root[data-theme='light'] .code,
+:root[data-theme='light'] .cli-panel {
+  border-color: var(--border);
+}
+
 /* Focus: always visible for keyboard users. */
 :focus-visible {
   outline: 2px solid var(--cyan);
@@ -103,8 +168,12 @@ main:focus {
 }
 
 ::selection {
-  background: rgb(124 58 237 / 0.45);
+  background: var(--selection);
   color: #fff;
+}
+
+code.nowrap {
+  white-space: nowrap;
 }
 
 .sr-only {

@@ -44,6 +44,28 @@
   src: url('/fonts/IBMPlexMono-Medium-Latin1.woff2') format('woff2');
 }
 
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSerif-Regular-Latin1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSerif-Italic-Latin1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Serif';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSerif-SemiBold-Latin1.woff2') format('woff2');
+}
+
 :root {
   /* Surfaces */
   --bg: #0a0c13;
@@ -83,9 +105,34 @@
   --tok-op: #f4878e;
   --tok-var: #5ee6a0;
 
+  /* Tints and lines derived from the accents */
+  --link-underline: rgb(184 164 251 / 0.35);
+  --link-hover: #d4c8fd;
+  --selection: rgb(124 58 237 / 0.45);
+  --header-bg: rgb(10 12 19 / 0.78);
+  --header-bg-solid: rgb(10 12 19 / 0.92);
+  --shadow-color: rgb(0 0 0 / 0.45);
+  --glow-violet: rgb(124 58 237 / 0.14);
+  --glow-cyan: rgb(103 232 249 / 0.06);
+  --cyan-line: rgb(103 232 249 / 0.24);
+  --env-host-fill: rgb(14 17 26 / 0.7);
+  --violet-tint-faint: rgb(124 58 237 / 0.05);
+  --violet-tint: rgb(124 58 237 / 0.08);
+  --violet-tint-strong: rgb(124 58 237 / 0.12);
+  --amber-soft: rgb(245 200 106 / 0.07);
+  --amber-line: rgb(245 200 106 / 0.28);
+  --red-soft: rgb(244 135 142 / 0.06);
+  --red-line: rgb(244 135 142 / 0.3);
+  --green-soft: rgb(94 230 160 / 0.08);
+  --green-line: rgb(94 230 160 / 0.25);
+
   /* Type */
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-serif: 'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+  /* Reading text and headings. Interface elements always use --font-sans. */
+  --font-body: var(--font-sans);
+  --font-heading: var(--font-sans);
   --fs-xs: 0.78rem;
   --fs-sm: 0.875rem;
   --fs-base: 1rem;
@@ -119,4 +166,67 @@
   /* Motion */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur: 160ms;
+}
+
+/* Light theme: a clean, textbook-like page. Paper background, ink text,
+   serif reading type, no grid or glow. Text colors keep at least 4.5:1
+   contrast on --bg. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #fbfaf6;
+  --bg-2: #f4f2ea;
+  --surface: #ffffff;
+  --surface-2: #f3f1e9;
+  --surface-3: #ebe7dc;
+  --code-bg: #f7f5ef;
+
+  --border: #e3dfd3;
+  --border-2: #d2ccbc;
+  --grid-line: transparent;
+
+  --text: #1c1a17;
+  --text-2: #44403a;
+  --text-3: #67625a;
+
+  --violet: #5b21b6;
+  --violet-hover: #6d28d9;
+  --violet-text: #5b21b6;
+  --violet-soft: rgb(91 33 182 / 0.07);
+  --violet-line: rgb(91 33 182 / 0.32);
+  --cyan: #0e7490;
+  --cyan-soft: rgb(14 116 144 / 0.07);
+  --green: #15803d;
+  --amber: #8a4a0a;
+  --red: #b42318;
+
+  --tok-cmd: #5b21b6;
+  --tok-flag: #0e7490;
+  --tok-str: #8a4a0a;
+  --tok-comment: #6b665c;
+  --tok-op: #b42318;
+  --tok-var: #15803d;
+
+  --link-underline: rgb(91 33 182 / 0.35);
+  --link-hover: #3b0f86;
+  --selection: rgb(91 33 182 / 0.18);
+  --header-bg: rgb(251 250 246 / 0.86);
+  --header-bg-solid: rgb(251 250 246 / 0.96);
+  --shadow-color: rgb(28 26 23 / 0.08);
+  --glow-violet: transparent;
+  --glow-cyan: transparent;
+  --cyan-line: rgb(14 116 144 / 0.28);
+  --env-host-fill: #fdfcf9;
+  --violet-tint-faint: rgb(91 33 182 / 0.03);
+  --violet-tint: rgb(91 33 182 / 0.05);
+  --violet-tint-strong: rgb(91 33 182 / 0.08);
+  --amber-soft: rgb(138 74 10 / 0.06);
+  --amber-line: rgb(138 74 10 / 0.3);
+  --red-soft: rgb(180 35 24 / 0.05);
+  --red-line: rgb(180 35 24 / 0.3);
+  --green-soft: rgb(21 128 61 / 0.06);
+  --green-line: rgb(21 128 61 / 0.3);
+
+  --font-body: var(--font-serif);
+  --font-heading: var(--font-serif);
 }

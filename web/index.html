@@ -9,7 +9,24 @@
       content="EDA-Box runs LibreLane, Yosys, OpenROAD, Magic, KLayout and the Sky130, IHP SG13 and GF180MCU PDKs in Docker, set up with one command. Linux, WSL2 and macOS."
     />
     <meta name="theme-color" content="#0a0c13" />
-    <meta name="color-scheme" content="dark" />
+    <script>
+      // Set the theme before first paint: stored choice, else the system setting.
+      // Keep in sync with src/lib/theme.ts.
+      ;(function () {
+        var t = null
+        try {
+          t = localStorage.getItem('eda-theme')
+        } catch (e) {}
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.dataset.theme = t
+        if (t === 'light') {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#fbfaf6')
+        }
+      })()
+    </script>
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="canonical" href="https://subhankar-hub.github.io/eda-box/" />
     <link

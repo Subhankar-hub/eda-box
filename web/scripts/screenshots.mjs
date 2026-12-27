@@ -17,6 +17,8 @@ const PAGES = [
   { name: 'cookbook', path: 'cookbook' },
 ]
 const PORT = 9333
+// THEME=light or THEME=dark emulates the system setting (no stored choice).
+const THEME = process.env.THEME ?? 'dark'
 
 mkdirSync(OUT, { recursive: true })
 const chrome = spawn(
@@ -64,6 +66,7 @@ const once = (method) => new Promise((r) => listeners.push((m) => m.method === m
 
 await send('Page.enable')
 await send('Runtime.enable')
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: THEME }] })
 
 const results = []
 for (const page of PAGES) {
@@ -96,12 +99,12 @@ for (const page of PAGES) {
       captureBeyondViewport: true,
       clip: { x: 0, y: 0, width, height: info.height, scale: 1 },
     })
-    const file = `${OUT}/${page.name}-${width}.png`
+    const file = `${OUT}/${page.name}-${THEME}-${width}.png`
     writeFileSync(file, Buffer.from(shot.data, 'base64'))
     const overflow = info.scrollWidth > info.innerWidth
     results.push({ page: page.name, width, height: info.height, overflow, wide: info.wide })
     console.log(
-      `${page.name.padEnd(8)} ${String(width).padStart(4)}px  height ${String(info.height).padStart(5)}  ` +
+      `${THEME.padEnd(5)} ${page.name.padEnd(8)} ${String(width).padStart(4)}px  height ${String(info.height).padStart(5)}  ` +
         `${overflow ? 'OVERFLOW' : 'no overflow'}${info.wide.length ? '  wide: ' + info.wide.join(', ') : ''}`,
     )
   }
