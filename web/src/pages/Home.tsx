@@ -1,7 +1,19 @@
+const base = import.meta.env.BASE_URL
+
 export default function Home() {
   return (
     <>
       <section className="hero">
+        <picture>
+          <source srcSet={`${base}thumbnail.webp`} type="image/webp" />
+          <img
+            className="hero-image"
+            src={`${base}thumbnail.jpg`}
+            width={1600}
+            height={900}
+            alt="EDA-Box: a one-stop environment for open-source chip design, with LibreLane, Yosys, OpenROAD, Magic, KLayout and the Sky130, IHP SG13G2 and GF180MCU PDKs"
+          />
+        </picture>
         <h1>EDA BOX</h1>
         <p className="lede">
           One stop for the open-source chip design toolchain. Run LibreLane
