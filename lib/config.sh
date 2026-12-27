@@ -1,3 +1,5 @@
+# shellcheck shell=sh
+# shellcheck disable=SC2034  # IMG_LIST, PDK_LIST etc. are read by bin/eda and lib/setup.sh
 # Configuration. Sourced by bin/eda. Precedence: environment > /etc/eda-box.conf > defaults.
 # The conf file is plain KEY=VALUE shell, written by install.sh.
 
@@ -12,6 +14,7 @@ if [ -r "$EDA_CONF_FILE" ]; then
   # shellcheck disable=SC1090
   . "$EDA_CONF_FILE"
 fi
+_v=
 for _k in $_eda_keys; do
   eval "_v=\$_env_$_k"
   if [ "$_v" != "__unset__" ]; then

@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Image / volume / PDK setup dialog. Sourced by bin/eda.
 # Needs: IMG_LIST, PDK_LIST, EDA_IMAGE, EDA_VOL (lib/config.sh), plat_flag, host_arch (lib/platform.sh).
 # Non-interactive inputs: SETUP_IMAGES, SETUP_PDKS (newline separated), SETUP_YES=1.
@@ -35,7 +36,7 @@ choose() {
       eval "tag_$n=\$1 lbl_$n=\$2 sel_$n=\$3"
       shift 3
     done
-    cur=1
+    cur=1 l='' s=''
     while :; do
       set --
       k=1

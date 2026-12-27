@@ -1,0 +1,15 @@
+# Keep LF line endings on every platform. Windows checkouts (and WSL reading them)
+# would otherwise get CRLF, which breaks the shell scripts.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ico  binary
+*.gds  binary
+*.oas  binary
+*.fst  binary
+*.tar.gz binary

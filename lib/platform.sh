@@ -1,3 +1,5 @@
+# shellcheck shell=sh
+# shellcheck disable=SC2034  # GUI_FLAGS and GUI_NOTE are outputs read by bin/eda
 # Platform detection and host display (GUI) flags. Sourced by bin/eda.
 # EDA_UNAME and EDA_PROC_VERSION exist so tests can fake the host.
 

@@ -9,6 +9,7 @@
 #   eda --doctor             check Docker, display, workspace, images and PDKs
 #   eda --help               all options
 set -eu
+# shellcheck source-path=SCRIPTDIR/..
 
 # Resolve symlinks (no readlink -f on macOS) to find the project root.
 self=$0
@@ -19,13 +20,13 @@ while [ -L "$self" ]; do
 done
 EDA_ROOT=$(cd "$(dirname "$self")/.." && pwd)
 
-# shellcheck source=../lib/config.sh
+# shellcheck source=lib/config.sh
 . "$EDA_ROOT/lib/config.sh"
-# shellcheck source=../lib/platform.sh
+# shellcheck source=lib/platform.sh
 . "$EDA_ROOT/lib/platform.sh"
-# shellcheck source=../lib/guard.sh
+# shellcheck source=lib/guard.sh
 . "$EDA_ROOT/lib/guard.sh"
-# shellcheck source=../lib/setup.sh
+# shellcheck source=lib/setup.sh
 . "$EDA_ROOT/lib/setup.sh"
 
 usage() {
@@ -75,7 +76,6 @@ EDA_NO_GUI=${EDA_NO_GUI:-0}
 SETUP_IMAGES=
 SETUP_PDKS=
 SETUP_YES=0
-force_setup=0
 
 if [ "${1:-}" = "--no-gui" ]; then EDA_NO_GUI=1; shift; fi
 

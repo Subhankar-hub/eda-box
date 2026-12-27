@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Safety checks before starting a container. Sourced by bin/eda.
 
 # Fail unless the workspace is a sane, writable directory.
@@ -30,6 +31,7 @@ check_workspace() {
 check_mount() {
   [ "$(detect_platform)" = macos ] || return 0
   img=$(any_image) || return 0
+  # shellcheck disable=SC2046  # plat_flag prints flags that must split
   if ! docker run --rm $(plat_flag "$img") -v "$EDA_WORKSPACE":/work "$img" true >/dev/null 2>&1; then
     echo "eda: Docker cannot mount $EDA_WORKSPACE." >&2
     echo "     Docker Desktop > Settings > Resources > File sharing: add $EDA_WORKSPACE (or /opt)," >&2

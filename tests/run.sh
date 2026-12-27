@@ -34,12 +34,12 @@ ORIG_PATH=$PATH
 
 # ---- platform detection ----------------------------------------------------
 . "$ROOT/lib/platform.sh"
-EDA_UNAME=Darwin; [ "$(detect_platform)" = macos ] && ok "detect macos" || fail "detect macos"
+EDA_UNAME=Darwin; if [ "$(detect_platform)" = macos ]; then ok "detect macos"; else fail "detect macos"; fi
 EDA_UNAME=Linux; printf 'Linux version 5.15 microsoft-standard-WSL2\n' >"$TMP/pv"
-EDA_PROC_VERSION=$TMP/pv; [ "$(detect_platform)" = wsl ] && ok "detect wsl" || fail "detect wsl"
+EDA_PROC_VERSION=$TMP/pv; if [ "$(detect_platform)" = wsl ]; then ok "detect wsl"; else fail "detect wsl"; fi
 printf 'Linux version 6.1 generic\n' >"$TMP/pv2"
-EDA_PROC_VERSION=$TMP/pv2; [ "$(detect_platform)" = linux ] && ok "detect linux" || fail "detect linux"
-EDA_UNAME=Plan9; [ "$(detect_platform)" = unsupported ] && ok "detect unsupported" || fail "detect unsupported"
+EDA_PROC_VERSION=$TMP/pv2; if [ "$(detect_platform)" = linux ]; then ok "detect linux"; else fail "detect linux"; fi
+EDA_UNAME=Plan9; if [ "$(detect_platform)" = unsupported ]; then ok "detect unsupported"; else fail "detect unsupported"; fi
 
 # ---- GUI flags per platform ------------------------------------------------
 EDA_NO_GUI=0
@@ -61,16 +61,16 @@ DISPLAY=:1; EDA_X11_DIR=$TMP/x11; mkdir -p "$EDA_X11_DIR"; EDA_XAUTH_FILE=$TMP/x
 contains "gui linux passes DISPLAY" "$GUI_FLAGS" "DISPLAY=:1"
 contains "gui linux mounts socket" "$GUI_FLAGS" "/tmp/.X11-unix:/tmp/.X11-unix:ro"
 EDA_NO_GUI=1; gui_setup
-[ -z "$GUI_FLAGS" ] && ok "gui --no-gui yields no flags" || fail "gui --no-gui yields no flags"
+if [ -z "$GUI_FLAGS" ]; then ok "gui --no-gui yields no flags"; else fail "gui --no-gui yields no flags"; fi
 unset EDA_UNAME EDA_PROC_VERSION EDA_X11_DIR EDA_WSLG_DIR EDA_XQUARTZ_DIR EDA_XAUTH_FILE DISPLAY
 EDA_NO_GUI=0; PATH=$ORIG_PATH
 
 # ---- config precedence -------------------------------------------------------
 printf 'EDA_WORKSPACE=/opt/from-conf\nEDA_VOL=conf-vol\n' >"$TMP/c.conf"
 out=$(EDA_CONF_FILE=$TMP/c.conf EDA_VOL=env-vol sh -c ". $ROOT/lib/config.sh; echo \$EDA_WORKSPACE \$EDA_VOL")
-[ "$out" = "/opt/from-conf env-vol" ] && ok "config: env beats conf, conf beats default" || fail "config precedence" "$out"
+if [ "$out" = "/opt/from-conf env-vol" ]; then ok "config: env beats conf, conf beats default"; else fail "config precedence" "$out"; fi
 out=$(EDA_CONF_FILE=$TMP/none sh -c ". $ROOT/lib/config.sh; echo \$EDA_WORKSPACE")
-[ "$out" = /opt/eda-work ] && ok "config: default workspace is /opt/eda-work" || fail "config default" "$out"
+if [ "$out" = /opt/eda-work ]; then ok "config: default workspace is /opt/eda-work"; else fail "config default" "$out"; fi
 
 # ---- guard ------------------------------------------------------------------
 fresh g
@@ -100,18 +100,18 @@ contains "setup pins ihp-sg13 version" "$(cat "$MOCK_STATE/log")" "e73adb4045731
 
 fresh s3
 "$ROOT/bin/eda" --setup --pdk nonsense </dev/null >"$TMP/out" 2>&1; rc=$?
-[ "$rc" -ne 0 ] && ok "setup unknown pdk fails" || fail "setup unknown pdk fails"
+if [ "$rc" -ne 0 ]; then ok "setup unknown pdk fails"; else fail "setup unknown pdk fails"; fi
 fresh s4
 "$ROOT/bin/eda" --setup --image bogus:tag </dev/null >"$TMP/out" 2>&1; rc=$?
-[ "$rc" -ne 0 ] && ok "setup unknown image fails" || fail "setup unknown image fails"
+if [ "$rc" -ne 0 ]; then ok "setup unknown image fails"; else fail "setup unknown image fails"; fi
 fresh s5
 MOCK_PDK_FAIL=sky130 "$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1; rc=$?
-[ "$rc" -ne 0 ] && ok "setup reports PDK failure" || fail "setup reports PDK failure"
+if [ "$rc" -ne 0 ]; then ok "setup reports PDK failure"; else fail "setup reports PDK failure"; fi
 
 # ---- run: missing pieces without a terminal -----------------------------------
 fresh r
 out=$("$ROOT/bin/eda" echo hi </dev/null 2>&1); rc=$?
-[ "$rc" -ne 0 ] && ok "run with nothing installed fails without tty" || fail "run fails without tty"
+if [ "$rc" -ne 0 ]; then ok "run with nothing installed fails without tty"; else fail "run fails without tty"; fi
 contains "run hints at eda --setup" "$out" "eda --setup"
 contains "run lists what is missing" "$out" "image:eda:librelane"
 
@@ -137,27 +137,27 @@ fresh e
 out=$("$ROOT/bin/eda" --examples)
 contains "examples lists counter" "$out" "counter"
 "$ROOT/bin/eda" --copy-example counter >/dev/null 2>&1
-[ -f "$EDA_WORKSPACE/counter/config.yaml" ] && ok "copy-example copies into workspace" || fail "copy-example copies"
-"$ROOT/bin/eda" --copy-example counter >/dev/null 2>&1 && fail "copy-example refuses to overwrite" || ok "copy-example refuses to overwrite"
+if [ -f "$EDA_WORKSPACE/counter/config.yaml" ]; then ok "copy-example copies into workspace"; else fail "copy-example copies"; fi
+if "$ROOT/bin/eda" --copy-example counter >/dev/null 2>&1; then fail "copy-example refuses to overwrite"; else ok "copy-example refuses to overwrite"; fi
 
 # ---- install / uninstall -------------------------------------------------------------
 fresh i
 P=$TMP/inst/opt/eda-box; W=$TMP/inst/opt/eda-work; B=$TMP/inst/bin; C=$TMP/inst/etc/eda.conf
 (cd "$ROOT" && ./install.sh --prefix "$P" --workspace "$W" --bin-dir "$B" --conf "$C" --no-setup) >"$TMP/out" 2>&1
-[ -x "$P/bin/eda" ] && ok "install copies launcher" || fail "install copies launcher" "$(tail -3 "$TMP/out")"
-[ -L "$B/eda" ] && ok "install links eda" || fail "install links eda"
-[ -d "$W" ] && ok "install creates workspace" || fail "install creates workspace"
+if [ -x "$P/bin/eda" ]; then ok "install copies launcher"; else fail "install copies launcher" "$(tail -3 "$TMP/out")"; fi
+if [ -L "$B/eda" ]; then ok "install links eda"; else fail "install links eda"; fi
+if [ -d "$W" ]; then ok "install creates workspace"; else fail "install creates workspace"; fi
 contains "install writes conf" "$(cat "$C" 2>/dev/null)" "EDA_WORKSPACE=$W"
-out=$(env -u EDA_WORKSPACE EDA_CONF_FILE=$C "$B/eda" --print-workspace)
-[ "$out" = "$W" ] && ok "installed eda reads its conf through the symlink" || fail "installed eda conf" "$out"
+out=$(env -u EDA_WORKSPACE EDA_CONF_FILE="$C" "$B/eda" --print-workspace)
+if [ "$out" = "$W" ]; then ok "installed eda reads its conf through the symlink"; else fail "installed eda conf" "$out"; fi
 out=$(HOME=$TMP/home "$ROOT/install.sh" --prefix "$TMP/home/eda" --workspace "$TMP/home/w" --no-setup 2>&1); rc=$?
-[ "$rc" -ne 0 ] && contains "install refuses \$HOME" "$out" "refusing to install under" || fail "install refuses \$HOME"
+if [ "$rc" -ne 0 ]; then contains "install refuses \$HOME" "$out" "refusing to install under"; else fail "install refuses \$HOME" "exit code was 0"; fi
 out=$(cd "$ROOT" && ./install.sh --workspace relative --no-setup 2>&1); rc=$?
-[ "$rc" -ne 0 ] && ok "install rejects relative paths" || fail "install rejects relative paths"
+if [ "$rc" -ne 0 ]; then ok "install rejects relative paths"; else fail "install rejects relative paths"; fi
 echo eda-state >"$MOCK_STATE/volumes"
 (cd "$ROOT" && ./uninstall.sh --prefix "$P" --bin-dir "$B" --conf "$C") >"$TMP/out" 2>&1 </dev/null
-[ ! -e "$P" ] && [ ! -e "$B/eda" ] && [ ! -e "$C" ] && ok "uninstall removes files" || fail "uninstall removes files" "$(cat "$TMP/out")"
-[ -d "$W" ] && ok "uninstall keeps workspace" || fail "uninstall keeps workspace"
+if [ ! -e "$P" ] && [ ! -e "$B/eda" ] && [ ! -e "$C" ]; then ok "uninstall removes files"; else fail "uninstall removes files" "$(cat "$TMP/out")"; fi
+if [ -d "$W" ]; then ok "uninstall keeps workspace"; else fail "uninstall keeps workspace"; fi
 contains "uninstall keeps docker volume without --purge" "$(cat "$MOCK_STATE/volumes")" "eda-state"
 
 # ---- bootstrap -----------------------------------------------------------------------
@@ -171,13 +171,13 @@ BP=$TMP/boot/eda-box; BW=$TMP/boot/work; BB=$TMP/boot/bin; BC=$TMP/boot/eda.conf
 EDA_BOX_VERSION=$V EDA_BOX_BASE_URL=file://$R \
   INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
   sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null
-[ -x "$BP/bin/eda" ] && ok "bootstrap installs a verified release" || fail "bootstrap installs" "$(tail -4 "$TMP/out")"
+if [ -x "$BP/bin/eda" ]; then ok "bootstrap installs a verified release"; else fail "bootstrap installs" "$(tail -4 "$TMP/out")"; fi
 echo "deadbeef  $N.tar.gz" >"$R/$N.tar.gz.sha256"
-rm -rf "$TMP/boot"
+rm -rf "${TMP:?}/boot"
 EDA_BOX_VERSION=$V EDA_BOX_BASE_URL=file://$R \
   INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
   sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null; rc=$?
-[ "$rc" -ne 0 ] && [ ! -e "$BP" ] && ok "bootstrap aborts on checksum mismatch" || fail "bootstrap checksum mismatch"
+if [ "$rc" -ne 0 ] && [ ! -e "$BP" ]; then ok "bootstrap aborts on checksum mismatch"; else fail "bootstrap checksum mismatch"; fi
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
