@@ -22,7 +22,7 @@ export const INSTALL_LINES = [
 export const ONE_LINE_INSTALL = `curl -fsSL ${BOOTSTRAP_URL} | sh`
 
 export const AUTHOR = 'Subhankar Roy'
-export const COPYRIGHT_YEAR = 2025
+export const COPYRIGHT_YEAR = 2026
 
 export type NavItem = { id: string; label: string }
 
