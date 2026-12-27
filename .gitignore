@@ -1,6 +1,10 @@
 # Release output
 dist/
 
+# Web (GitHub Pages)
+web/node_modules/
+web/dist/
+
 # EDA run output
 runs/
 tt_submission/
