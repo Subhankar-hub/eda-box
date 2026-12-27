@@ -1,6 +1,6 @@
 #!/bin/sh
 # One-line installer:
-#   curl -fsSL https://github.com/Subhankar-hub/eda-box/releases/download/v0.1.0/bootstrap.sh | sh
+#   curl -fsSL https://github.com/Subhankar-hub/eda-box/releases/download/v1.0.0/bootstrap.sh | sh
 # It downloads one pinned release tarball, verifies its SHA-256, and runs install.sh.
 # To read before you run: download this file, inspect it, then `sh bootstrap.sh`,
 # or skip it with `git clone ... && ./install.sh`.
@@ -10,7 +10,7 @@
 set -eu
 
 REPO=${EDA_BOX_REPO:-Subhankar-hub/eda-box}
-VERSION=${EDA_BOX_VERSION:-v0.1.0}
+VERSION=${EDA_BOX_VERSION:-v1.0.0}
 BASE=${EDA_BOX_BASE_URL:-https://github.com/$REPO/releases/download/$VERSION}
 NAME=eda-box-$VERSION
 

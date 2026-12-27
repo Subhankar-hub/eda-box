@@ -33,7 +33,7 @@ eda                   # first run opens a dialog: pick the image and the PDKs`}<
         <p>Or one line from a release:</p>
         <pre>
           <code>
-            {`curl -fsSL https://github.com/Subhankar-hub/eda-box/releases/download/v0.1.0/bootstrap.sh | sh`}
+            {`curl -fsSL https://github.com/Subhankar-hub/eda-box/releases/download/v1.0.0/bootstrap.sh | sh`}
           </code>
         </pre>
       </section>

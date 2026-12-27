@@ -91,7 +91,7 @@ Environment variables override `/etc/eda-box.conf`, which overrides the defaults
 ## One-line install
 
 ```
-curl -fsSL https://github.com/Subhankar-hub/eda-box/releases/download/v0.1.0/bootstrap.sh | sh
+curl -fsSL https://github.com/Subhankar-hub/eda-box/releases/download/v1.0.0/bootstrap.sh | sh
 ```
 
 It downloads one pinned release tarball, verifies its SHA-256, and runs `install.sh`. To inspect
