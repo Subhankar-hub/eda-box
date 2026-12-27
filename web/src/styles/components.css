@@ -1,0 +1,288 @@
+/* ---------- Code / terminal panel ---------- */
+.code {
+  margin: 0;
+  min-width: 0;
+  background: var(--code-bg);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.code + .code,
+.code + p,
+p + .code,
+.table-wrap + .code,
+.code + .table-wrap {
+  margin-top: var(--space-4);
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 0.5rem 0 0.9rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.code-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border-2);
+}
+
+.code-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+
+.code-body {
+  margin: 0;
+  padding: 1rem 1.1rem 1.1rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.75;
+  color: var(--text);
+  tab-size: 2;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-2) transparent;
+}
+
+.code-body code {
+  font-family: inherit;
+}
+
+.code-line {
+  display: block;
+  white-space: pre;
+}
+
+.code-prompt {
+  display: inline-block;
+  margin-right: 0.75ch;
+  color: var(--green);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tok-cmd {
+  color: var(--tok-cmd);
+  font-weight: 500;
+}
+.tok-flag {
+  color: var(--tok-flag);
+}
+.tok-str {
+  color: var(--tok-str);
+}
+.tok-comment {
+  color: var(--tok-comment);
+}
+.tok-op {
+  color: var(--tok-op);
+}
+.tok-var,
+.tok-key {
+  color: var(--tok-var);
+}
+
+/* ---------- Copy button ---------- */
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 0.6rem;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition:
+    color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.copy-btn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: var(--border-2);
+}
+
+.copy-btn[data-state='copied'] {
+  color: var(--green);
+}
+
+.copy-btn[data-state='error'] {
+  color: var(--red);
+}
+
+@media (pointer: coarse) {
+  .copy-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* One-line command with a copy button (PDK cards). */
+.cmd-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0.25rem 0.25rem 0.25rem 0.85rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.cmd-line code,
+.cli-cmd {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.cmd-line code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--text);
+  scrollbar-width: none;
+}
+
+/* ---------- Tables ---------- */
+.table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table th {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.data-table td {
+  color: var(--text-2);
+}
+
+.data-table td code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+/* ---------- Small pieces ---------- */
+.badge,
+.chip-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  border-radius: var(--radius-sm);
+}
+
+.badge {
+  margin-left: 0.5rem;
+  color: var(--violet-text);
+  background: var(--violet-soft);
+  border: 1px solid var(--violet-line);
+}
+
+.chip-tag {
+  color: var(--text);
+  background: var(--surface-3);
+  border: 1px solid var(--border-2);
+}
+
+.ext-icon {
+  display: inline-block;
+  margin-left: 0.3rem;
+  vertical-align: -2px;
+  opacity: 0.75;
+}
+
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--violet-text);
+  background: var(--violet-soft);
+  border: 1px solid var(--violet-line);
+  border-radius: var(--radius-sm);
+}
+
+.plain-list {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.plain-list li {
+  position: relative;
+  padding-left: 1rem;
+}
+
+.plain-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 6px;
+  height: 1px;
+  background: var(--text-3);
+}

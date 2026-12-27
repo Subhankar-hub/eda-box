@@ -1,47 +1,30 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/layout/Layout'
 import Cookbook from './pages/Cookbook'
 import Home from './pages/Home'
 
+function NotFound() {
+  return (
+    <section className="section not-found" aria-labelledby="nf-title">
+      <div className="container">
+        <p className="eyebrow">404</p>
+        <h1 id="nf-title">Page not found</h1>
+        <p className="section-lede">
+          Go to the <Link to="/">home page</Link> or the <Link to="/cookbook">documentation</Link>.
+        </p>
+      </div>
+    </section>
+  )
+}
+
 export default function App() {
   return (
-    <div className="page">
-      <header className="site-header">
-        <NavLink to="/" className="brand" end>
-          EDA BOX
-        </NavLink>
-        <nav>
-          <NavLink to="/" end>
-            Home
-          </NavLink>
-          <NavLink to="/cookbook">Cookbook</NavLink>
-          <a
-            href="https://github.com/Subhankar-hub/eda-box"
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub
-          </a>
-        </nav>
-      </header>
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/cookbook" element={<Cookbook />} />
-        </Routes>
-      </main>
-      <footer className="site-footer">
-        <p>
-          MIT license. Images and PDKs have their own licenses.{' '}
-          <a
-            href="https://github.com/Subhankar-hub/eda-box"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Source on GitHub
-          </a>
-          .
-        </p>
-      </footer>
-    </div>
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/cookbook" element={<Cookbook />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Layout>
   )
 }

@@ -1,0 +1,122 @@
+/* Design tokens. Colors are checked for at least 4.5:1 contrast on --bg for
+   body text (--text, --text-2, --text-3) and accent link text (--violet-text). */
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-Regular-Latin1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-Medium-Latin1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-SemiBold-Latin1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-Bold-Latin1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-Regular-Latin1.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-Medium-Latin1.woff2') format('woff2');
+}
+
+:root {
+  /* Surfaces */
+  --bg: #0a0c13;
+  --bg-2: #0e111a;
+  --surface: #121624;
+  --surface-2: #171c2d;
+  --surface-3: #1d2338;
+  --code-bg: #080a10;
+
+  /* Lines */
+  --border: #222840;
+  --border-2: #2e3552;
+  --grid-line: rgb(139 92 246 / 0.055);
+
+  /* Text */
+  --text: #eceef6;
+  --text-2: #b2b8cc;
+  --text-3: #8a91a8;
+
+  /* Accents */
+  --violet: #7c3aed;
+  --violet-hover: #8b5cf6;
+  --violet-text: #b8a4fb;
+  --violet-soft: rgb(124 58 237 / 0.14);
+  --violet-line: rgb(139 92 246 / 0.45);
+  --cyan: #67e8f9;
+  --cyan-soft: rgb(103 232 249 / 0.1);
+  --green: #5ee6a0;
+  --amber: #f5c86a;
+  --red: #f4878e;
+
+  /* Syntax */
+  --tok-cmd: #c4b5fd;
+  --tok-flag: #7dd3fc;
+  --tok-str: #f5c86a;
+  --tok-comment: #7b829b;
+  --tok-op: #f4878e;
+  --tok-var: #5ee6a0;
+
+  /* Type */
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --fs-xs: 0.78rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 1rem;
+  --fs-md: 1.0625rem;
+  --fs-lg: 1.25rem;
+  --fs-h3: 1.125rem;
+  --fs-h2: clamp(1.75rem, 1.2rem + 2.2vw, 2.6rem);
+  --fs-h1: clamp(2.3rem, 1.4rem + 3.6vw, 3.9rem);
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --section-y: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  /* Layout */
+  --container: 1200px;
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+  --header-h: 64px;
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 160ms;
+}
