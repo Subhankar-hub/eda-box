@@ -1,0 +1,183 @@
+#!/bin/sh
+# Test runner. Uses a mock docker, so it needs no Docker and runs on Linux, macOS and WSL.
+#   tests/run.sh            run everything
+set -u
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/.." && pwd)
+PASS=0; FAIL=0
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT INT TERM
+
+ok()   { PASS=$((PASS + 1)); printf 'ok   %s\n' "$1"; }
+fail() { FAIL=$((FAIL + 1)); printf 'FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '     %s\n' "$2"; }
+
+# check NAME COMMAND...   passes when the command exits 0
+check() { name=$1; shift; if "$@" >"$TMP/out" 2>&1; then ok "$name"; else fail "$name" "$(tail -3 "$TMP/out" | tr '\n' ' ')"; fi; }
+# contains NAME TEXT NEEDLE
+contains() { case $2 in *"$3"*) ok "$1" ;; *) fail "$1" "missing '$3' in: $(echo "$2" | tr '\n' ' ' | cut -c1-200)" ;; esac; }
+lacks() { case $2 in *"$3"*) fail "$1" "unexpected '$3'" ;; *) ok "$1" ;; esac; }
+
+# Fresh mock environment: sets MOCK_STATE, PATH, and isolates config.
+fresh() {
+  MOCK_STATE=$TMP/state.$$.$1
+  rm -rf "$MOCK_STATE"; mkdir -p "$MOCK_STATE"
+  export MOCK_STATE
+  PATH=$HERE/mock:$ORIG_PATH
+  export PATH
+  EDA_CONF_FILE=$TMP/none.conf; export EDA_CONF_FILE
+  EDA_WORKSPACE=$TMP/ws; export EDA_WORKSPACE
+  mkdir -p "$EDA_WORKSPACE"
+}
+ORIG_PATH=$PATH
+
+# ---- platform detection ----------------------------------------------------
+. "$ROOT/lib/platform.sh"
+EDA_UNAME=Darwin; [ "$(detect_platform)" = macos ] && ok "detect macos" || fail "detect macos"
+EDA_UNAME=Linux; printf 'Linux version 5.15 microsoft-standard-WSL2\n' >"$TMP/pv"
+EDA_PROC_VERSION=$TMP/pv; [ "$(detect_platform)" = wsl ] && ok "detect wsl" || fail "detect wsl"
+printf 'Linux version 6.1 generic\n' >"$TMP/pv2"
+EDA_PROC_VERSION=$TMP/pv2; [ "$(detect_platform)" = linux ] && ok "detect linux" || fail "detect linux"
+EDA_UNAME=Plan9; [ "$(detect_platform)" = unsupported ] && ok "detect unsupported" || fail "detect unsupported"
+
+# ---- GUI flags per platform ------------------------------------------------
+EDA_NO_GUI=0
+EDA_UNAME=Darwin; EDA_XQUARTZ_DIR=$TMP/xq; mkdir -p "$EDA_XQUARTZ_DIR"
+PATH=$TMP/nobin:$ORIG_PATH; gui_setup
+contains "gui macos display" "$GUI_FLAGS" "DISPLAY=host.docker.internal:0"
+lacks "gui macos no socket mount" "$GUI_FLAGS" ".X11-unix"
+EDA_XQUARTZ_DIR=$TMP/missing; gui_setup
+contains "gui macos without XQuartz explains" "$GUI_NOTE" "XQuartz"
+
+EDA_UNAME=Linux; EDA_PROC_VERSION=$TMP/pv; mkdir -p "$TMP/wslg"; EDA_WSLG_DIR=$TMP/wslg; DISPLAY=:0; gui_setup
+contains "gui wsl mounts WSLg" "$GUI_FLAGS" "$TMP/wslg:/tmp/.X11-unix"
+EDA_WSLG_DIR=$TMP/nowslg; gui_setup
+contains "gui wsl without WSLg explains" "$GUI_NOTE" "WSLg"
+
+EDA_PROC_VERSION=$TMP/pv2; unset DISPLAY; gui_setup
+contains "gui linux without DISPLAY explains" "$GUI_NOTE" "DISPLAY"
+DISPLAY=:1; EDA_X11_DIR=$TMP/x11; mkdir -p "$EDA_X11_DIR"; EDA_XAUTH_FILE=$TMP/xauth; gui_setup
+contains "gui linux passes DISPLAY" "$GUI_FLAGS" "DISPLAY=:1"
+contains "gui linux mounts socket" "$GUI_FLAGS" "/tmp/.X11-unix:/tmp/.X11-unix:ro"
+EDA_NO_GUI=1; gui_setup
+[ -z "$GUI_FLAGS" ] && ok "gui --no-gui yields no flags" || fail "gui --no-gui yields no flags"
+unset EDA_UNAME EDA_PROC_VERSION EDA_X11_DIR EDA_WSLG_DIR EDA_XQUARTZ_DIR EDA_XAUTH_FILE DISPLAY
+EDA_NO_GUI=0; PATH=$ORIG_PATH
+
+# ---- config precedence -------------------------------------------------------
+printf 'EDA_WORKSPACE=/opt/from-conf\nEDA_VOL=conf-vol\n' >"$TMP/c.conf"
+out=$(EDA_CONF_FILE=$TMP/c.conf EDA_VOL=env-vol sh -c ". $ROOT/lib/config.sh; echo \$EDA_WORKSPACE \$EDA_VOL")
+[ "$out" = "/opt/from-conf env-vol" ] && ok "config: env beats conf, conf beats default" || fail "config precedence" "$out"
+out=$(EDA_CONF_FILE=$TMP/none sh -c ". $ROOT/lib/config.sh; echo \$EDA_WORKSPACE")
+[ "$out" = /opt/eda-work ] && ok "config: default workspace is /opt/eda-work" || fail "config default" "$out"
+
+# ---- guard ------------------------------------------------------------------
+fresh g
+out=$(EDA_WORKSPACE=/ "$ROOT/bin/eda" --doctor 2>&1)
+contains "guard refuses /" "$out" "refusing to mount"
+out=$(EDA_WORKSPACE=$TMP/nope "$ROOT/bin/eda" --doctor 2>&1)
+contains "guard missing workspace" "$out" "does not exist"
+out=$(EDA_WORKSPACE=relative/dir "$ROOT/bin/eda" --doctor 2>&1)
+contains "guard relative path" "$out" "absolute path"
+
+# ---- setup: non-interactive --------------------------------------------------
+fresh s
+"$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1
+log=$(cat "$MOCK_STATE/log")
+contains "setup --yes pulls default image" "$log" "pull ghcr.io/librelane/librelane:3.1.1"
+contains "setup --yes retags image" "$log" "tag ghcr.io/librelane/librelane:3.1.1 eda:librelane"
+contains "setup --yes creates volume" "$(cat "$MOCK_STATE/volumes")" "eda-state"
+contains "setup --yes installs sky130" "$(cat "$MOCK_STATE/pdks")" "sky130"
+lacks "setup --yes skips other pdks" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
+
+fresh s2
+"$ROOT/bin/eda" --setup --image eda:librelane-cmos5l --pdk ihp-sg13 --pdk gf180mcu </dev/null >"$TMP/out" 2>&1
+contains "setup --image selects cmos5l" "$(cat "$MOCK_STATE/log")" "librelane:3.1.0rc1"
+contains "setup --pdk ihp-sg13" "$(cat "$MOCK_STATE/pdks")" "ihp-sg13"
+contains "setup --pdk gf180mcu" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
+contains "setup pins ihp-sg13 version" "$(cat "$MOCK_STATE/log")" "e73adb4045731ddec21634146d536380057f6a26"
+
+fresh s3
+"$ROOT/bin/eda" --setup --pdk nonsense </dev/null >"$TMP/out" 2>&1; rc=$?
+[ "$rc" -ne 0 ] && ok "setup unknown pdk fails" || fail "setup unknown pdk fails"
+fresh s4
+"$ROOT/bin/eda" --setup --image bogus:tag </dev/null >"$TMP/out" 2>&1; rc=$?
+[ "$rc" -ne 0 ] && ok "setup unknown image fails" || fail "setup unknown image fails"
+fresh s5
+MOCK_PDK_FAIL=sky130 "$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1; rc=$?
+[ "$rc" -ne 0 ] && ok "setup reports PDK failure" || fail "setup reports PDK failure"
+
+# ---- run: missing pieces without a terminal -----------------------------------
+fresh r
+out=$("$ROOT/bin/eda" echo hi </dev/null 2>&1); rc=$?
+[ "$rc" -ne 0 ] && ok "run with nothing installed fails without tty" || fail "run fails without tty"
+contains "run hints at eda --setup" "$out" "eda --setup"
+contains "run lists what is missing" "$out" "image:eda:librelane"
+
+# ---- run: everything present, dry run ------------------------------------------
+fresh d
+printf 'eda:librelane\n' >"$MOCK_STATE/images"; echo eda-state >"$MOCK_STATE/volumes"; echo sky130 >"$MOCK_STATE/pdks"
+out=$(EDA_DRY_RUN=1 "$ROOT/bin/eda" --no-gui librelane --version </dev/null 2>&1)
+contains "dry run mounts workspace" "$out" "-v $EDA_WORKSPACE:/work"
+contains "dry run mounts volume" "$out" "-v eda-state:/eda-home"
+contains "dry run passes command" "$out" "librelane --version"
+lacks "dry run --no-gui has no display" "$out" "DISPLAY"
+out=$(EDA_DRY_RUN=1 MOCK_ARCH=arm64 "$ROOT/bin/eda" --no-gui </dev/null 2>&1)
+contains "dry run sets --platform from image" "$out" "--platform linux/arm64"
+contains "dry run default command is zsh" "$out" " zsh"
+
+# ---- doctor ---------------------------------------------------------------------
+out=$(EDA_UNAME=Linux "$ROOT/bin/eda" --doctor 2>&1)
+contains "doctor reports pdks" "$out" "pdks:      sky130"
+contains "doctor reports image" "$out" "image:     eda:librelane installed"
+
+# ---- examples --------------------------------------------------------------------
+fresh e
+out=$("$ROOT/bin/eda" --examples)
+contains "examples lists counter" "$out" "counter"
+"$ROOT/bin/eda" --copy-example counter >/dev/null 2>&1
+[ -f "$EDA_WORKSPACE/counter/config.yaml" ] && ok "copy-example copies into workspace" || fail "copy-example copies"
+"$ROOT/bin/eda" --copy-example counter >/dev/null 2>&1 && fail "copy-example refuses to overwrite" || ok "copy-example refuses to overwrite"
+
+# ---- install / uninstall -------------------------------------------------------------
+fresh i
+P=$TMP/inst/opt/eda-installer; W=$TMP/inst/opt/eda-work; B=$TMP/inst/bin; C=$TMP/inst/etc/eda.conf
+(cd "$ROOT" && ./install.sh --prefix "$P" --workspace "$W" --bin-dir "$B" --conf "$C" --no-setup) >"$TMP/out" 2>&1
+[ -x "$P/bin/eda" ] && ok "install copies launcher" || fail "install copies launcher" "$(tail -3 "$TMP/out")"
+[ -L "$B/eda" ] && ok "install links eda" || fail "install links eda"
+[ -d "$W" ] && ok "install creates workspace" || fail "install creates workspace"
+contains "install writes conf" "$(cat "$C" 2>/dev/null)" "EDA_WORKSPACE=$W"
+out=$(env -u EDA_WORKSPACE EDA_CONF_FILE=$C "$B/eda" --print-workspace)
+[ "$out" = "$W" ] && ok "installed eda reads its conf through the symlink" || fail "installed eda conf" "$out"
+out=$(HOME=$TMP/home "$ROOT/install.sh" --prefix "$TMP/home/eda" --workspace "$TMP/home/w" --no-setup 2>&1); rc=$?
+[ "$rc" -ne 0 ] && contains "install refuses \$HOME" "$out" "refusing to install under" || fail "install refuses \$HOME"
+out=$(cd "$ROOT" && ./install.sh --workspace relative --no-setup 2>&1); rc=$?
+[ "$rc" -ne 0 ] && ok "install rejects relative paths" || fail "install rejects relative paths"
+echo eda-state >"$MOCK_STATE/volumes"
+(cd "$ROOT" && ./uninstall.sh --prefix "$P" --bin-dir "$B" --conf "$C") >"$TMP/out" 2>&1 </dev/null
+[ ! -e "$P" ] && [ ! -e "$B/eda" ] && [ ! -e "$C" ] && ok "uninstall removes files" || fail "uninstall removes files" "$(cat "$TMP/out")"
+[ -d "$W" ] && ok "uninstall keeps workspace" || fail "uninstall keeps workspace"
+contains "uninstall keeps docker volume without --purge" "$(cat "$MOCK_STATE/volumes")" "eda-state"
+
+# ---- bootstrap -----------------------------------------------------------------------
+fresh b
+V=v9.9.9; N=eda-installer-$V; R=$TMP/rel; mkdir -p "$R/pkg"
+cp -R "$ROOT" "$R/pkg/$N"; rm -rf "$R/pkg/$N/.git"
+(cd "$R/pkg" && tar -czf "$R/$N.tar.gz" "$N")
+if command -v sha256sum >/dev/null 2>&1; then sum=$(sha256sum "$R/$N.tar.gz" | awk '{print $1}'); else sum=$(shasum -a 256 "$R/$N.tar.gz" | awk '{print $1}'); fi
+echo "$sum  $N.tar.gz" >"$R/$N.tar.gz.sha256"
+BP=$TMP/boot/eda-installer; BW=$TMP/boot/work; BB=$TMP/boot/bin; BC=$TMP/boot/eda.conf
+EDA_INSTALLER_VERSION=$V EDA_INSTALLER_BASE_URL=file://$R \
+  INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
+  sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null
+[ -x "$BP/bin/eda" ] && ok "bootstrap installs a verified release" || fail "bootstrap installs" "$(tail -4 "$TMP/out")"
+echo "deadbeef  $N.tar.gz" >"$R/$N.tar.gz.sha256"
+rm -rf "$TMP/boot"
+EDA_INSTALLER_VERSION=$V EDA_INSTALLER_BASE_URL=file://$R \
+  INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
+  sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null; rc=$?
+[ "$rc" -ne 0 ] && [ ! -e "$BP" ] && ok "bootstrap aborts on checksum mismatch" || fail "bootstrap checksum mismatch"
+
+printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ]

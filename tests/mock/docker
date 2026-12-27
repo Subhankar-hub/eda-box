@@ -1,0 +1,50 @@
+#!/bin/sh
+# Mock docker for tests. State lives in $MOCK_STATE: images, volumes, pdks (one per line).
+# Every invocation is appended to $MOCK_STATE/log.
+: "${MOCK_STATE:?}"
+touch "$MOCK_STATE/images" "$MOCK_STATE/volumes" "$MOCK_STATE/pdks" "$MOCK_STATE/log"
+echo "$*" >>"$MOCK_STATE/log"
+
+case "$1" in
+  info) exit 0 ;;
+  image)
+    # image inspect [-f FMT] NAME
+    shift
+    [ "$1" = inspect ] && shift
+    fmt=
+    if [ "$1" = "-f" ]; then fmt=$2; shift 2; fi
+    grep -qx "$1" "$MOCK_STATE/images" || exit 1
+    [ -n "$fmt" ] && echo "${MOCK_ARCH:-amd64}"
+    exit 0
+    ;;
+  volume)
+    case "$2" in
+      inspect) grep -qx "$3" "$MOCK_STATE/volumes" ;;
+      create)  echo "$3" >>"$MOCK_STATE/volumes" ;;
+      rm)      grep -vx "$3" "$MOCK_STATE/volumes" >"$MOCK_STATE/v.tmp" || true; mv "$MOCK_STATE/v.tmp" "$MOCK_STATE/volumes" ;;
+    esac
+    exit $?
+    ;;
+  pull) exit 0 ;;
+  tag)  echo "$3" >>"$MOCK_STATE/images"; exit 0 ;;
+  rmi)  grep -vx "$2" "$MOCK_STATE/images" >"$MOCK_STATE/i.tmp" || true; mv "$MOCK_STATE/i.tmp" "$MOCK_STATE/images"; exit 0 ;;
+  manifest) exit 1 ;;
+  container) exit 1 ;;
+  inspect) exit 1 ;;
+  rm) exit 0 ;;
+  run)
+    case "$*" in
+      *"ls /eda-home/pdk/ciel"*) cat "$MOCK_STATE/pdks" ;;
+      *"ciel enable"*)
+        # last two args: family and version
+        a=; b=
+        for x in "$@"; do a=$b; b=$x; done
+        fam=$a
+        [ -n "${MOCK_PDK_FAIL:-}" ] && [ "$fam" = "$MOCK_PDK_FAIL" ] && exit 1
+        echo "$fam" >>"$MOCK_STATE/pdks"
+        ;;
+    esac
+    exit 0
+    ;;
+esac
+exit 0

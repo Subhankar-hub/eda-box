@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          sudo apt-get update && sudo apt-get install -y shellcheck
+          shellcheck -x bin/eda lib/*.sh install.sh uninstall.sh bootstrap.sh tests/run.sh tests/mock/docker
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests (mock docker, dash)
+        run: sh tests/run.sh
+      - name: Unit tests (bash as sh)
+        run: bash --posix tests/run.sh
+      - name: Install to a temp prefix with real Docker
+        run: |
+          T=$(mktemp -d)
+          ./install.sh --prefix $T/opt --workspace $T/work --bin-dir $T/bin --conf $T/eda.conf --no-setup
+          export EDA_CONF_FILE=$T/eda.conf
+          $T/bin/eda --doctor || true
+      - name: Real image, Sky130, and a LibreLane flow
+        run: |
+          T=$(mktemp -d)
+          export EDA_CONF_FILE=$T/eda.conf EDA_WORKSPACE=$T/work
+          mkdir -p $EDA_WORKSPACE
+          printf 'EDA_WORKSPACE=%s\n' "$EDA_WORKSPACE" > $EDA_CONF_FILE
+          ./bin/eda --setup --yes --pdk sky130
+          ./bin/eda --no-gui librelane --version
+          ./bin/eda --no-gui ls /eda-home/pdk/ciel
+          ./bin/eda --no-gui librelane --pdk sky130A --pdk-root /eda-home/pdk --smoke-test
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests (mock docker, macOS bash 3.2 as sh)
+        run: sh tests/run.sh
+
+  windows-wsl:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: wsl-bash {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Vampire/setup-wsl@v5
+        with:
+          distribution: Ubuntu-24.04
+      - name: Unit tests inside WSL (mock docker)
+        run: sh tests/run.sh

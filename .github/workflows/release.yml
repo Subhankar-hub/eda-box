@@ -1,0 +1,33 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: sh tests/run.sh
+      - name: Build tarball and checksum
+        run: |
+          V=${GITHUB_REF_NAME}
+          N=eda-installer-$V
+          mkdir -p dist/$N
+          echo "${V#v}" > VERSION
+          cp -R bin lib examples docs tests install.sh uninstall.sh bootstrap.sh \
+                LICENSE README.md VERSION dist/$N/
+          (cd dist && tar -czf $N.tar.gz $N && sha256sum $N.tar.gz > $N.tar.gz.sha256)
+          cp bootstrap.sh dist/bootstrap.sh
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/eda-installer-*.tar.gz
+            dist/eda-installer-*.tar.gz.sha256
+            dist/bootstrap.sh

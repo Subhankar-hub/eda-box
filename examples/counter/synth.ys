@@ -1,0 +1,4 @@
+read_verilog -sv src/counter.v
+synth -top counter
+stat
+write_verilog -noattr build/counter_syn.v

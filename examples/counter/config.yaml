@@ -1,0 +1,11 @@
+DESIGN_NAME: counter
+VERILOG_FILES: dir::src/counter.v
+CLOCK_PORT: clk
+CLOCK_PERIOD: 10
+PNR_SDC_FILE: dir::src/counter.sdc
+SIGNOFF_SDC_FILE: dir::src/counter.sdc
+
+# Relative sizing at 50% util produced a 17.94 x 16.32 um core.
+# Sky130 met4 straps need offset 16.32 um plus a 4.9 um VDD/VSS pair.
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 200, 200]

@@ -1,0 +1,192 @@
+#!/bin/sh
+# EDA INSTALLER (Open-Source Toolchain): run LibreLane/OpenLane, Yosys, OpenROAD, Magic, KLayout
+# and friends in Docker, with PDKs kept in a Docker volume and host GUI support.
+#
+#   eda                      shell in the container, at /work (= the workspace)
+#   eda <command> [args]     run one command, e.g. eda librelane config.yaml
+#   eda --setup [opts]       choose and install images and PDKs
+#   eda --doctor             check Docker, display, workspace, images and PDKs
+#   eda --help               all options
+set -eu
+
+# Resolve symlinks (no readlink -f on macOS) to find the project root.
+self=$0
+while [ -L "$self" ]; do
+  dir=$(cd "$(dirname "$self")" && pwd)
+  self=$(readlink "$self")
+  case $self in /*) ;; *) self=$dir/$self ;; esac
+done
+EDA_ROOT=$(cd "$(dirname "$self")/.." && pwd)
+
+# shellcheck source=../lib/config.sh
+. "$EDA_ROOT/lib/config.sh"
+# shellcheck source=../lib/platform.sh
+. "$EDA_ROOT/lib/platform.sh"
+# shellcheck source=../lib/guard.sh
+. "$EDA_ROOT/lib/guard.sh"
+# shellcheck source=../lib/setup.sh
+. "$EDA_ROOT/lib/setup.sh"
+
+usage() {
+  cat <<EOF
+Usage: eda [--no-gui] [command [args...]]
+       eda --setup [--yes] [--image TAG]... [--pdk NAME]...
+       eda --doctor | --print-workspace | --examples | --copy-example NAME
+       eda --version | --help
+
+  --setup            Dialog to pull images and install PDKs into the $EDA_VOL volume.
+                     With --yes, --image or --pdk it runs without prompts.
+  --no-gui           Do not pass the host display into the container.
+  --doctor           Report platform, Docker, display, workspace, images and PDKs.
+  --print-workspace  Print the host directory mounted at /work.
+  --examples         List bundled examples.
+  --copy-example N   Copy example N into the workspace.
+
+Images: $(echo "$IMG_LIST" | cut -d'|' -f1 | tr '\n' ' ')
+PDKs:   $(echo "$PDK_LIST" | cut -d'|' -f1 | tr '\n' ' ')
+Config: $EDA_CONF_FILE (workspace: $EDA_WORKSPACE, volume: $EDA_VOL, image: $EDA_IMAGE)
+EOF
+}
+
+doctor() {
+  rc=0
+  echo "platform:  $(detect_platform) ($(host_arch))"
+  if check_docker 2>/dev/null; then echo "docker:    ok"; else echo "docker:    NOT AVAILABLE"; check_docker || true; return 1; fi
+  if check_workspace 2>/dev/null; then echo "workspace: $EDA_WORKSPACE (ok)"; else echo "workspace: $EDA_WORKSPACE (problem)"; check_workspace || true; rc=1; fi
+  gui_setup
+  if [ -n "$GUI_FLAGS" ]; then echo "gui:       ok"; else echo "gui:       off - ${GUI_NOTE:-unknown reason}"; fi
+  for t in $(echo "$IMG_LIST" | cut -d'|' -f1); do
+    if have_image "$t"; then echo "image:     $t installed"; else echo "image:     $t not installed"; fi
+  done
+  if docker volume inspect "$EDA_VOL" >/dev/null 2>&1; then
+    echo "volume:    $EDA_VOL present"
+    pd=$(installed_pdks | tr '\n' ' ')
+    echo "pdks:      ${pd:-none}"
+  else
+    echo "volume:    $EDA_VOL missing (run: eda --setup)"
+  fi
+  check_mount || rc=1
+  return $rc
+}
+
+# ---- option parsing -------------------------------------------------------
+EDA_NO_GUI=${EDA_NO_GUI:-0}
+SETUP_IMAGES=
+SETUP_PDKS=
+SETUP_YES=0
+force_setup=0
+
+if [ "${1:-}" = "--no-gui" ]; then EDA_NO_GUI=1; shift; fi
+
+case "${1:-}" in
+  --help|-h) usage; exit 0 ;;
+  --version) echo "eda-installer $(cat "$EDA_ROOT/VERSION" 2>/dev/null || echo dev)"; exit 0 ;;
+  --print-workspace) echo "$EDA_WORKSPACE"; exit 0 ;;
+  --examples)
+    ls "$EDA_ROOT/examples" 2>/dev/null || true
+    exit 0
+    ;;
+  --copy-example)
+    name=${2:-}
+    if [ -z "$name" ] || [ ! -d "$EDA_ROOT/examples/$name" ]; then
+      echo "eda: unknown example '${name}'. Available:" >&2
+      ls "$EDA_ROOT/examples" >&2
+      exit 1
+    fi
+    check_workspace
+    if [ -e "$EDA_WORKSPACE/$name" ]; then
+      echo "eda: $EDA_WORKSPACE/$name already exists; not overwriting" >&2
+      exit 1
+    fi
+    cp -R "$EDA_ROOT/examples/$name" "$EDA_WORKSPACE/$name"
+    echo "Copied to $EDA_WORKSPACE/$name"
+    exit 0
+    ;;
+  --doctor) doctor; exit $? ;;
+  --setup)
+    shift
+    while [ "$#" -gt 0 ]; do
+      case $1 in
+        --yes|-y) SETUP_YES=1 ;;
+        --image) [ "$#" -ge 2 ] || { echo "eda: --image needs a value" >&2; exit 1; }
+                 SETUP_IMAGES="$SETUP_IMAGES$2
+"; shift ;;
+        --pdk)   [ "$#" -ge 2 ] || { echo "eda: --pdk needs a value" >&2; exit 1; }
+                 SETUP_PDKS="$SETUP_PDKS$2
+"; shift ;;
+        *) echo "eda: unknown --setup option '$1'" >&2; exit 1 ;;
+      esac
+      shift
+    done
+    check_docker
+    run_setup
+    exit $?
+    ;;
+esac
+
+# ---- normal run -----------------------------------------------------------
+check_docker
+check_workspace
+
+running=$(docker inspect -f '{{.State.Running}}' "$EDA_NAME" 2>/dev/null || true)
+if [ "$running" != "true" ]; then
+  need=
+  have_image "$EDA_IMAGE" || need=" image:$EDA_IMAGE"
+  docker volume inspect "$EDA_VOL" >/dev/null 2>&1 || need="$need volume:$EDA_VOL"
+  if [ -z "$need" ] && [ -z "$(installed_pdks)" ]; then need=" pdk"; fi
+  if [ -n "$need" ]; then
+    echo "eda: missing:$need" >&2
+    run_setup
+    have_image "$EDA_IMAGE" || { echo "eda: image $EDA_IMAGE is still not present" >&2; exit 1; }
+  fi
+  check_mount
+fi
+
+if [ "$#" -eq 0 ]; then
+  set -- zsh
+fi
+
+if docker container inspect "$EDA_NAME" >/dev/null 2>&1; then
+  running=$(docker inspect -f '{{.State.Running}}' "$EDA_NAME")
+  if [ "$running" = "true" ]; then
+    exec_flags=
+    [ -t 0 ] && exec_flags="$exec_flags -i"
+    if [ -t 0 ] && [ -t 1 ]; then exec_flags="$exec_flags -t"; fi
+    # shellcheck disable=SC2086
+    exec docker exec $exec_flags -u "$(id -u):$(id -g)" -w /work "$EDA_NAME" "$@"
+  fi
+  docker rm "$EDA_NAME" >/dev/null
+fi
+
+flags=
+[ -t 0 ] && flags="$flags -i"
+[ -t 1 ] && flags="$flags -t"
+
+gui_setup
+if [ -n "$GUI_NOTE" ] && [ "$EDA_NO_GUI" != 1 ]; then
+  echo "eda: GUI off: $GUI_NOTE" >&2
+fi
+
+plat=$(plat_flag "$EDA_IMAGE")
+
+if [ "${EDA_DRY_RUN:-0}" = 1 ]; then
+  echo "docker run --rm$flags $plat --name $EDA_NAME $GUI_FLAGS -v $EDA_VOL:/eda-home -v $EDA_WORKSPACE:/work $EDA_IMAGE $*"
+  exit 0
+fi
+
+# shellcheck disable=SC2086
+exec docker run --rm $flags $plat \
+  --name "$EDA_NAME" \
+  --hostname eda \
+  --user "$(id -u):$(id -g)" \
+  -e HOME=/eda-home \
+  -e USER="$(id -un)" \
+  -e LOGNAME="$(id -un)" \
+  -e PDK_ROOT=/eda-home/pdk \
+  -e XDG_CACHE_HOME=/eda-home/.cache \
+  $GUI_FLAGS \
+  -v "$EDA_VOL":/eda-home \
+  -v "$EDA_WORKSPACE":/work \
+  -w /work \
+  "$EDA_IMAGE" \
+  "$@"
