@@ -2,7 +2,7 @@ Source: eda-box
 Section: electronics
 Priority: optional
 Maintainer: Subhankar Roy <subhankar.smith2003@gmail.com>
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: debhelper-compat (= 13), curl <!nocheck>
 Standards-Version: 4.6.2
 Homepage: https://github.com/Subhankar-hub/eda-box
 Rules-Requires-Root: no
