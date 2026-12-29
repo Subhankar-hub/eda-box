@@ -47,7 +47,7 @@ jobs:
       - name: Build and lint the .deb
         run: |
           sudo apt-get update
-          sudo apt-get install -y debhelper lintian
+          sudo apt-get install -y build-essential debhelper lintian
           dpkg-buildpackage -us -uc -b
           lintian --fail-on error,warning ../eda-box_*_all.deb
       - name: Lifecycle test (install, reconfigure, remove, purge)
