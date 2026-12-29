@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   release:
@@ -24,10 +25,59 @@ jobs:
                 LICENSE README.md VERSION dist/$N/
           (cd dist && tar -czf $N.tar.gz $N && sha256sum $N.tar.gz > $N.tar.gz.sha256)
           cp bootstrap.sh dist/bootstrap.sh
-      - name: Publish
+      - name: Build .deb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debhelper lintian reprepro
+          V=${GITHUB_REF_NAME#v}
+          echo "$V" > VERSION
+          sudo apt-get install -y devscripts
+          DEBEMAIL="subhankar.smith2003@gmail.com" DEBFULLNAME="Subhankar Roy" packaging/build-deb.sh
+          lintian --fail-on error,warning ../eda-box_${V}_all.deb
+          cp ../eda-box_${V}_all.deb dist/
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/eda-box-*.tar.gz
             dist/eda-box-*.tar.gz.sha256
             dist/bootstrap.sh
+            dist/eda-box_*_all.deb
+      - name: Update signed apt repository
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
+            echo "APT_GPG_PRIVATE_KEY is not set; skipping apt repository update." >&2
+            exit 0
+          fi
+          export GNUPGHOME=$(mktemp -d); chmod 700 "$GNUPGHOME"
+          echo "allow-preset-passphrase" > "$GNUPGHOME/gpg-agent.conf"
+          echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+          if [ -n "$APT_GPG_PASSPHRASE" ]; then
+            gpg-connect-agent reloadagent /bye >/dev/null
+            for grip in $(gpg --list-secret-keys --with-keygrip --with-colons | awk -F: '/^grp/ {print $10}'); do
+              /usr/lib/gnupg/gpg-preset-passphrase --preset -P "$APT_GPG_PASSPHRASE" "$grip"
+            done
+          fi
+
+          # Branch apt-repo keeps every released .deb (debs/) and the signed repo built from them (apt/).
+          # pages.yml publishes apt/ at <pages-url>/apt.
+          git config user.name  "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin apt-repo >/dev/null 2>&1; then
+            git fetch origin apt-repo
+            git worktree add -B apt-repo apt-branch FETCH_HEAD
+          else
+            git worktree add --detach apt-branch
+            (cd apt-branch && git checkout --orphan apt-repo && git rm -rf . >/dev/null 2>&1 || true)
+          fi
+          mkdir -p apt-branch/debs
+          cp dist/eda-box_*_all.deb apt-branch/debs/
+          packaging/build-apt-repo.sh apt-branch/debs "$PWD/apt-out" "$KEY"
+          rm -rf apt-branch/apt && cp -R apt-out apt-branch/apt
+          (cd apt-branch && git add debs apt && git commit -m "Add ${GITHUB_REF_NAME}" && git push origin apt-repo)
+          gh workflow run pages.yml --ref main

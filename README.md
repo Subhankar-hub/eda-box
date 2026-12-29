@@ -12,6 +12,33 @@ eda                   # first run opens a dialog: pick the image and the PDKs
 
 Prefer a single line? See [One-line install](#one-line-install).
 
+## Install with apt (Debian, Ubuntu)
+
+```
+curl -fsSL https://subhankar-hub.github.io/eda-box/apt/eda-box.gpg | sudo tee /usr/share/keyrings/eda-box.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/eda-box.gpg] https://subhankar-hub.github.io/eda-box/apt stable main" | sudo tee /etc/apt/sources.list.d/eda-box.list
+sudo apt update && sudo apt install eda-box
+eda --setup           # as your normal user: pulls the image and PDKs
+```
+
+Or install a downloaded `.deb` from the Releases page: `sudo apt install ./eda-box_X.Y.Z_all.deb`.
+
+The install asks three questions (workspace, default image, default PDKs). Non-interactive
+installs use the defaults. Change the answers later with `sudo dpkg-reconfigure eda-box`; they are
+stored in `/etc/eda-box.conf`. Docker is recommended, not required, and nothing is downloaded
+during `apt install`.
+
+| Command | Effect |
+| --- | --- |
+| `sudo apt remove eda-box` | removes the program; keeps the config, Docker data and workspace |
+| `sudo apt purge eda-box` | also removes `/etc/eda-box.conf`, the `eda-state` volume, the `eda:*` images and the `eda` container |
+
+Your workspace (`/opt/eda-work` by default) is never deleted. Purge needs a reachable Docker
+daemon to clear Docker data; otherwise it prints the commands to run yourself.
+
+Build the package locally: `packaging/build-deb.sh`, then
+`docker run --rm -v "$PWD/..:/pkg:ro" -v "$PWD/packaging:/t:ro" debian:stable-slim sh /t/test-deb.sh /pkg/eda-box_*_all.deb`.
+
 ## What you get
 
 | Piece | Where |
@@ -87,6 +114,7 @@ Environment variables override `/etc/eda-box.conf`, which overrides the defaults
 | `EDA_IMAGE` | `eda:librelane` |
 | `EDA_NAME` | `eda` (container name; a running container is reused) |
 | `EDA_LIBRELANE_TAG` | `3.1.1` |
+| `EDA_PDKS` | empty (= `sky130`); PDKs that `eda --setup --yes` installs |
 
 ## One-line install
 

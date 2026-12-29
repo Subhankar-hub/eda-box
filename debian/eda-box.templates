@@ -1,0 +1,28 @@
+Template: eda-box/workspace
+Type: string
+Default: /opt/eda-work
+Description: Workspace directory for your designs:
+ Directory mounted at /work inside the EDA container. It must be an absolute
+ path outside /home. It is never deleted when the package is removed or purged.
+
+Template: eda-box/image
+Type: select
+Choices: eda:librelane, eda:librelane-cmos5l
+Default: eda:librelane
+Description: Default Docker image:
+ eda:librelane is the stable LibreLane release. eda:librelane-cmos5l is the
+ pre-release used for the Tiny Tapeout ihp-sg13cmos5l flow. The image is
+ pulled later by "eda --setup", not during package installation.
+
+Template: eda-box/pdks
+Type: multiselect
+Choices: sky130, ihp-sg13, gf180mcu
+Default: sky130
+Description: PDKs to install by default:
+ These PDKs are installed into the Docker volume by "eda --setup --yes".
+ Nothing is downloaded during package installation.
+
+Template: eda-box/bad-workspace
+Type: error
+Description: Invalid workspace directory
+ The workspace must be an absolute path and must not be /, /home, or under /home.

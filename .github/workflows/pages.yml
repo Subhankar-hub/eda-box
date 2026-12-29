@@ -29,6 +29,15 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Add the signed apt repository (branch apt-repo) under /apt
+        run: |
+          if git ls-remote --exit-code --heads origin apt-repo >/dev/null 2>&1; then
+            git fetch --depth 1 origin apt-repo
+            git archive FETCH_HEAD apt | tar -x -C web/dist
+            touch web/dist/.nojekyll
+          else
+            echo "no apt-repo branch yet; publishing the site without /apt"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

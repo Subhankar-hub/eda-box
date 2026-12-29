@@ -1,0 +1,21 @@
+Source: eda-box
+Section: electronics
+Priority: optional
+Maintainer: Subhankar Roy <subhankar.smith2003@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Homepage: https://github.com/Subhankar-hub/eda-box
+Rules-Requires-Root: no
+
+Package: eda-box
+Architecture: all
+Depends: ${misc:Depends}, debconf (>= 1.5.19) | cdebconf, ucf (>= 3.0038)
+Recommends: docker.io | docker-ce | docker-ce-cli
+Description: open-source chip design toolchain launcher (Docker based)
+ EDA BOX runs LibreLane (RTL to GDS), Yosys, OpenROAD, Magic, KLayout and the
+ open PDKs in Docker with one command, `eda`. GUI tools open on the desktop.
+ .
+ The package installs only the launcher. Docker is recommended but not
+ required to install. After installing, run `eda --setup` to pull the image
+ and PDKs. Settings live in /etc/eda-box.conf and can be changed with
+ `dpkg-reconfigure eda-box`.

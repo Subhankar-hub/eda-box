@@ -98,6 +98,16 @@ contains "setup --pdk ihp-sg13" "$(cat "$MOCK_STATE/pdks")" "ihp-sg13"
 contains "setup --pdk gf180mcu" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
 contains "setup pins ihp-sg13 version" "$(cat "$MOCK_STATE/log")" "e73adb4045731ddec21634146d536380057f6a26"
 
+fresh s2b
+EDA_PDKS="gf180mcu ihp-sg13" "$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1
+contains "setup --yes honors EDA_PDKS" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
+contains "setup --yes honors EDA_PDKS (second)" "$(cat "$MOCK_STATE/pdks")" "ihp-sg13"
+lacks "setup --yes with EDA_PDKS skips sky130" "$(cat "$MOCK_STATE/pdks")" "sky130"
+fresh s2c
+EDA_PDKS="gf180mcu" "$ROOT/bin/eda" --setup --pdk sky130 </dev/null >"$TMP/out" 2>&1
+contains "setup --pdk beats EDA_PDKS" "$(cat "$MOCK_STATE/pdks")" "sky130"
+lacks "setup --pdk beats EDA_PDKS (not conf)" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
+
 fresh s3
 "$ROOT/bin/eda" --setup --pdk nonsense </dev/null >"$TMP/out" 2>&1; rc=$?
 if [ "$rc" -ne 0 ]; then ok "setup unknown pdk fails"; else fail "setup unknown pdk fails"; fi

@@ -50,6 +50,20 @@ export const DOC_SECTIONS: readonly DocSection[] = [
     blocks: [
       {
         kind: 'code',
+        title: 'Install with apt (Debian, Ubuntu)',
+        lines: [
+          'curl -fsSL https://subhankar-hub.github.io/eda-box/apt/eda-box.gpg | sudo tee /usr/share/keyrings/eda-box.gpg >/dev/null',
+          'echo "deb [signed-by=/usr/share/keyrings/eda-box.gpg] https://subhankar-hub.github.io/eda-box/apt stable main" | sudo tee /etc/apt/sources.list.d/eda-box.list',
+          'sudo apt update && sudo apt install eda-box',
+          'eda --setup           # as your normal user: pulls the image and PDKs',
+        ],
+      },
+      {
+        kind: 'p',
+        text: 'The install asks for the workspace, default image and default PDKs; non-interactive installs use the defaults. Change them later with `sudo dpkg-reconfigure eda-box`. `sudo apt remove eda-box` keeps your config and Docker data. `sudo apt purge eda-box` also deletes `/etc/eda-box.conf`, the `eda-state` volume, the `eda:*` images and the `eda` container. The workspace is never deleted.',
+      },
+      {
+        kind: 'code',
         title: 'Install from a clone',
         lines: [
           'git clone https://github.com/Subhankar-hub/eda-box && cd eda-box',

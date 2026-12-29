@@ -1,0 +1,25 @@
+.TH EDA 1 "2026" "eda-box" "User Commands"
+.SH NAME
+eda \- open-source chip design toolchain in Docker
+.SH SYNOPSIS
+.B eda
+[\fB\-\-no\-gui\fR] [\fIcommand\fR [\fIargs\fR...]]
+.br
+.B eda \-\-setup
+[\fB\-\-yes\fR] [\fB\-\-image\fR \fITAG\fR]... [\fB\-\-pdk\fR \fINAME\fR]...
+.br
+.B eda
+\fB\-\-doctor\fR | \fB\-\-examples\fR | \fB\-\-copy\-example\fR \fINAME\fR | \fB\-\-version\fR
+.SH DESCRIPTION
+Runs LibreLane, Yosys, OpenROAD, Magic, KLayout and the open PDKs in a Docker
+container. The workspace is mounted at /work.
+.SH FILES
+.TP
+/etc/eda-box.conf
+Settings. Environment variables override it. Change with
+.BR "dpkg-reconfigure eda-box" .
+.TP
+/opt/eda-box
+Installed launcher files.
+.SH SEE ALSO
+Project page: https://github.com/Subhankar-hub/eda-box

@@ -1,0 +1,14 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+# Drop local build output and VCS files that a developer's checkout may contain.
+override_dh_install:
+	dh_install
+	find debian/eda-box/opt/eda-box -name sim_build -type d -prune -exec rm -rf {} +
+	find debian/eda-box/opt/eda-box \( -name results.xml -o -name '*.fst' -o -name '*.vcd' \
+	  -o -name config_merged.json -o -name user_config.json -o -name .gitignore \) -type f -delete
+	chmod a-x debian/eda-box/opt/eda-box/examples/tt-ihp-template/eda-env.sh
+
+override_dh_auto_test:
+	sh tests/run.sh

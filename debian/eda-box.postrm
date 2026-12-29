@@ -1,0 +1,57 @@
+#!/bin/sh
+set -e
+# shellcheck disable=SC1091,SC2154
+[ -e /usr/share/debconf/confmodule ] && . /usr/share/debconf/confmodule
+
+CONF=/etc/eda-box.conf
+# APT runs maintainer scripts with DPkg::Path (no /usr/local); a hand-installed docker lives there.
+PATH=$PATH:/usr/local/sbin:/usr/local/bin
+export PATH
+
+case "$1" in
+  purge)
+    VOL=eda-state; NAME=eda; WORKSPACE=/opt/eda-work
+    if [ -r "$CONF" ]; then
+      EDA_VOL=; EDA_NAME=; EDA_WORKSPACE=
+      # shellcheck disable=SC1090
+      . "$CONF" || true
+      VOL=${EDA_VOL:-eda-state}; NAME=${EDA_NAME:-eda}; WORKSPACE=${EDA_WORKSPACE:-/opt/eda-work}
+    fi
+
+    if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+      docker rm -f "$NAME" >/dev/null 2>&1 || true
+      if docker volume inspect "$VOL" >/dev/null 2>&1; then
+        if docker volume rm "$VOL" >/dev/null 2>&1; then
+          echo "eda-box: removed Docker volume $VOL" >&2
+        else
+          echo "eda-box: could not remove volume $VOL (in use?). Run: docker volume rm $VOL" >&2
+        fi
+      fi
+      for t in eda:librelane eda:librelane-cmos5l; do
+        if docker image inspect "$t" >/dev/null 2>&1; then
+          if docker rmi "$t" >/dev/null 2>&1; then
+            echo "eda-box: removed Docker image $t" >&2
+          else
+            echo "eda-box: could not remove image $t. Run: docker rmi $t" >&2
+          fi
+        fi
+      done
+    else
+      echo "eda-box: Docker is not reachable, so its data was not removed. To remove it later run:" >&2
+      echo "  docker rm -f $NAME; docker volume rm $VOL; docker rmi eda:librelane eda:librelane-cmos5l" >&2
+    fi
+
+    if command -v ucf >/dev/null 2>&1; then
+      ucf --purge "$CONF" || true
+      ucfr --purge eda-box "$CONF" || true
+    fi
+    rm -f "$CONF" "$CONF.ucf-old" "$CONF.ucf-new" "$CONF.ucf-dist"
+    rm -rf /opt/eda-box
+
+    echo "eda-box: kept your workspace $WORKSPACE (delete it yourself if you no longer need it)" >&2
+    command -v db_purge >/dev/null 2>&1 && db_purge || true
+    ;;
+esac
+
+#DEBHELPER#
+exit 0
