@@ -1,0 +1,5 @@
+eda-box (1.0.0) unstable; urgency=medium
+
+  * Initial Debian package.
+
+ -- Subhankar Roy <subhankar.smith2003@gmail.com>  Tue, 29 Dec 2026 15:26:06 +0530

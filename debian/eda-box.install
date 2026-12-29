@@ -1,0 +1,7 @@
+bin opt/eda-box
+lib opt/eda-box
+examples opt/eda-box
+docs opt/eda-box
+VERSION opt/eda-box
+LICENSE opt/eda-box
+README.md opt/eda-box

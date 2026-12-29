@@ -1,0 +1,62 @@
+#!/bin/sh
+set -e
+# shellcheck disable=SC1091,SC2154
+. /usr/share/debconf/confmodule
+
+CONF=/etc/eda-box.conf
+
+case "$1" in
+  configure|reconfigure)
+    db_get eda-box/workspace; WORKSPACE=$RET
+    db_get eda-box/image;     IMAGE=$RET
+    db_get eda-box/pdks;      PDKS=$(echo "$RET" | tr -d ',' | tr -s ' ')
+
+    # Defense in depth: the config script validates, but preseeding can bypass it.
+    case $WORKSPACE in
+      /home|/home/*|/|"") echo "eda-box: invalid workspace '$WORKSPACE', using /opt/eda-work" >&2
+                          WORKSPACE=/opt/eda-work ;;
+      /*) ;;
+      *)  echo "eda-box: workspace must be absolute, using /opt/eda-work" >&2
+          WORKSPACE=/opt/eda-work ;;
+    esac
+    case $IMAGE in eda:librelane|eda:librelane-cmos5l) ;; *) IMAGE=eda:librelane ;; esac
+    # Keep only known PDK names, so nothing odd lands in a file that is sourced as shell.
+    clean=
+    for p in $PDKS; do
+      case $p in sky130|ihp-sg13|gf180mcu) clean="$clean $p" ;; esac
+    done
+    PDKS=${clean# }
+
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    cat >"$tmp" <<CONF_EOF
+# Written by the eda-box package from debconf answers. Change with: dpkg-reconfigure eda-box
+# Environment variables override these.
+EDA_WORKSPACE='$WORKSPACE'
+EDA_VOL=eda-state
+EDA_IMAGE=$IMAGE
+EDA_PDKS='$PDKS'
+CONF_EOF
+    ucf --debconf-ok "$tmp" "$CONF"
+    ucfr eda-box "$CONF"
+    chmod 644 "$CONF" 2>/dev/null || true
+
+    if [ ! -d "$WORKSPACE" ]; then
+      mkdir -p "$WORKSPACE"
+      if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && id "$SUDO_USER" >/dev/null 2>&1; then
+        chown "$SUDO_USER:$(id -gn "$SUDO_USER")" "$WORKSPACE"
+        chmod 755 "$WORKSPACE"
+      else
+        chmod 1777 "$WORKSPACE"
+      fi
+    fi
+
+    echo "eda-box: installed. Next, as your normal user:  eda --setup   (pulls the image and PDKs)" >&2
+    command -v docker >/dev/null 2>&1 || \
+      echo "eda-box: Docker was not found. Install it (for example: apt install docker.io) before running eda." >&2
+    ;;
+esac
+
+db_stop
+#DEBHELPER#
+exit 0

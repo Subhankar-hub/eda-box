@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, apt-package]
   pull_request:
 
 jobs:
@@ -13,7 +13,7 @@ jobs:
       - name: shellcheck
         run: |
           sudo apt-get update && sudo apt-get install -y shellcheck
-          shellcheck -x bin/eda lib/*.sh install.sh uninstall.sh bootstrap.sh tests/run.sh tests/mock/docker
+          shellcheck -x bin/eda lib/*.sh install.sh uninstall.sh bootstrap.sh tests/run.sh tests/mock/docker packaging/*.sh debian/eda-box.config debian/eda-box.postinst debian/eda-box.postrm
 
   linux:
     runs-on: ubuntu-latest
@@ -39,6 +39,27 @@ jobs:
           ./bin/eda --no-gui librelane --version
           ./bin/eda --no-gui ls /eda-home/pdk/ciel
           ./bin/eda --no-gui librelane --pdk sky130A --pdk-root /eda-home/pdk --smoke-test
+
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and lint the .deb
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debhelper lintian
+          dpkg-buildpackage -us -uc -b
+          lintian --fail-on error,warning ../eda-box_*_all.deb
+      - name: Lifecycle test (install, reconfigure, remove, purge)
+        run: |
+          for img in debian:stable-slim ubuntu:22.04 ubuntu:24.04; do
+            echo "== $img"
+            docker run --rm -v "$PWD/..:/pkg:ro" -v "$PWD/packaging:/t:ro" "$img" sh /t/test-deb.sh /pkg/eda-box_*_all.deb
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eda-box-deb
+          path: ../eda-box_*_all.deb
 
   macos:
     runs-on: macos-latest

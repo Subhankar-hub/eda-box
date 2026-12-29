@@ -33,3 +33,11 @@ results.xml
 .vscode/
 !examples/tt-ihp-template/.vscode/
 Thumbs.db
+
+# Debian package build output
+debian/.debhelper/
+debian/eda-box/
+debian/*.debhelper*
+debian/*.substvars
+debian/files
+debian/debhelper-build-stamp

@@ -195,6 +195,8 @@ run_setup() {
       label=$(echo "$PDK_LIST" | awk -F'|' -v f="$fam" '$1==f {print $3}')
       if echo "$have" | grep -qx "$fam"; then
         state=OFF; label="$label [installed]"
+      elif [ -n "${EDA_PDKS:-}" ]; then
+        case " $EDA_PDKS " in *" $fam "*) state=ON ;; *) state=OFF ;; esac
       elif [ -z "$have" ] && [ "$fam" = sky130 ]; then
         state=ON
       else
@@ -205,7 +207,7 @@ run_setup() {
     choose "PDKs to install into volume $EDA_VOL:" "$@"
   else
     CHOSEN=${SETUP_PDKS:-}
-    if [ -z "$CHOSEN" ] && [ -z "$have" ]; then CHOSEN=sky130; fi
+    if [ -z "$CHOSEN" ] && [ -z "$have" ]; then CHOSEN=${EDA_PDKS:-sky130}; fi
   fi
   failed=0
   for fam in $CHOSEN; do

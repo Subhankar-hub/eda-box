@@ -1,0 +1,2 @@
+# Deliberate: keeps parity with install.sh and Docker-shared paths (see README).
+eda-box: dir-or-file-in-opt *
