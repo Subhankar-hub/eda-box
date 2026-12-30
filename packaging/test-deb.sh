@@ -2,7 +2,11 @@
 # Lifecycle test, run INSIDE a Debian/Ubuntu container as root:
 #   docker run --rm -v "$PWD/..:/pkg:ro" -v "$PWD/packaging:/t:ro" debian:stable-slim sh /t/test-deb.sh /pkg/eda-box_*_all.deb
 set -eu
-DEB=$1
+# The caller's shell cannot expand /pkg/... (it exists only in this container), so expand here.
+DEB=
+for f in $1; do [ -f "$f" ] && DEB=$f; done
+[ -n "$DEB" ] || { echo "test-deb: no package matches $1" >&2; exit 1; }
+echo "test-deb: testing $DEB"
 export DEBIAN_FRONTEND=noninteractive
 fails=0
 chk() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
