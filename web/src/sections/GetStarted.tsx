@@ -19,7 +19,7 @@ const STEPS = [
   { title: 'Launch EDA-Box', body: 'Run `eda`. It checks for the image, the volume and a PDK.' },
   {
     title: 'Select the image and PDKs',
-    body: 'The first run opens a dialog. Enter toggles `[*]`; pick OK to continue.',
+    body: 'The first run opens a dialog. Space toggles `[*]`; Enter continues.',
   },
   { title: 'Start working in /work', body: 'Your workspace `/opt/eda-work` is mounted at `/work`.' },
 ] as const

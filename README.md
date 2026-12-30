@@ -80,8 +80,8 @@ eda --copy-example counter       copy an example into the workspace
 ```
 
 On every start `eda` checks that the image, the `eda-state` volume and at least one PDK exist.
-If something is missing it opens the setup dialog. In the dialog, Enter on an item toggles its
-`[*]` mark and nothing happens until you pick `>>> OK, continue`.
+If something is missing it opens the setup dialog. In the dialog, Space toggles an item's
+`[*]` mark and Enter continues.
 
 ### Images
 

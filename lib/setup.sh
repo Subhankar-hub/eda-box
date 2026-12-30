@@ -26,50 +26,17 @@ installed_pdks() {
 }
 
 # choose TITLE tag label ON|OFF ...   Selected tags land in $CHOSEN, one per line.
-# whiptail: Enter on an item toggles its [*] mark; only "OK" proceeds.
+# whiptail: Space toggles [*], Enter (OK) proceeds, Cancel aborts setup.
 choose() {
   title=$1; shift
   if command -v whiptail >/dev/null 2>&1; then
-    n=0
-    while [ "$#" -ge 3 ]; do
-      n=$((n + 1))
-      eval "tag_$n=\$1 lbl_$n=\$2 sel_$n=\$3"
-      shift 3
-    done
-    cur=1 l='' s=''
-    while :; do
-      set --
-      k=1
-      while [ "$k" -le "$n" ]; do
-        eval "l=\$lbl_$k s=\$sel_$k"
-        mark='[ ]'
-        [ "$s" = ON ] && mark='[*]'
-        set -- "$@" "$k" "$mark $l"
-        k=$((k + 1))
-      done
-      set -- "$@" ok ">>> OK, continue"
-      if ! pick=$(whiptail --title "eda setup" --default-item "$cur" --menu \
-          "$title\n\nEnter toggles [*]. Select OK to proceed." $((n + 12)) 78 $((n + 1)) \
-          "$@" 3>&1 1>&2 2>&3); then
-        echo "eda: setup cancelled" >&2
-        exit 1
-      fi
-      [ "$pick" = ok ] && break
-      cur=$pick
-      eval "s=\$sel_$pick"
-      if [ "$s" = ON ]; then s=OFF; else s=ON; fi
-      eval "sel_$pick=\$s"
-    done
-    CHOSEN=
-    k=1
-    while [ "$k" -le "$n" ]; do
-      eval "s=\$sel_$k"
-      if [ "$s" = ON ]; then
-        eval "CHOSEN=\"\$CHOSEN\$tag_$k
-\""
-      fi
-      k=$((k + 1))
-    done
+    n=$(($# / 3))
+    if ! CHOSEN=$(whiptail --title "eda setup" --separate-output --checklist \
+        "$title\n\nSpace toggles. Enter continues. Tab moves to Ok / Cancel." $((n + 10)) 78 "$n" \
+        "$@" 3>&1 1>&2 2>&3); then
+      echo "eda: setup cancelled" >&2
+      exit 1
+    fi
     return 0
   fi
   # Plain fallback without whiptail.

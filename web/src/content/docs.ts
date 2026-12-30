@@ -39,7 +39,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
       },
       {
         kind: 'p',
-        text: 'On every start `eda` checks that the image, the `eda-state` volume and at least one PDK exist. If something is missing it opens the setup dialog. In the dialog, Enter on an item toggles its `[*]` mark, and nothing happens until you pick `>>> OK, continue`.',
+        text: 'On every start `eda` checks that the image, the `eda-state` volume and at least one PDK exist. If something is missing it opens the setup dialog. In the dialog, Space toggles the `[*]` mark on an item and Enter continues.',
       },
     ],
   },
@@ -60,7 +60,49 @@ export const DOC_SECTIONS: readonly DocSection[] = [
       },
       {
         kind: 'p',
-        text: 'The install asks for the workspace, default image and default PDKs; non-interactive installs use the defaults. Change them later with `sudo dpkg-reconfigure eda-box`. `sudo apt remove eda-box` keeps your config and Docker data. `sudo apt purge eda-box` also deletes `/etc/eda-box.conf`, the `eda-state` volume, the `eda:*` images and the `eda` container. The workspace is never deleted.',
+        text: 'The package installs only the launcher. Nothing is downloaded during `apt install`, and Docker is recommended but not required to install it. Pull the image and PDKs afterwards with `eda --setup`.',
+      },
+      {
+        kind: 'code',
+        title: 'Or install a downloaded .deb',
+        lines: [
+          '# Download eda-box_X.Y.Z_all.deb from the GitHub Releases page, then:',
+          'sudo apt install ./eda-box_X.Y.Z_all.deb',
+        ],
+      },
+      {
+        kind: 'table',
+        head: ['Install question', 'Meaning'],
+        rows: [
+          ['Workspace directory', 'Mounted at `/work` in the container. Must be an absolute path outside `/home`. Default `/opt/eda-work`.'],
+          ['Default Docker image', '`eda:librelane` (stable) or `eda:librelane-cmos5l` (Tiny Tapeout ihp-sg13cmos5l). Default `eda:librelane`.'],
+          ['PDKs to install by default', '`sky130`, `ihp-sg13`, `gf180mcu`. Space marks a PDK, Enter continues. Mark all three to get all of them. Default `sky130`.'],
+        ],
+      },
+      {
+        kind: 'p',
+        text: 'The answers are stored in `/etc/eda-box.conf`. Non-interactive installs use the defaults. Change them later with `sudo dpkg-reconfigure eda-box`. `eda --setup` pre-selects the PDKs you chose, and `eda --setup --yes` installs them on a volume that has none yet.',
+      },
+      {
+        kind: 'code',
+        title: 'Non-interactive install with all three PDKs',
+        lines: [
+          'echo "eda-box eda-box/pdks multiselect sky130, ihp-sg13, gf180mcu" | sudo debconf-set-selections',
+          'sudo DEBIAN_FRONTEND=noninteractive apt install eda-box',
+          'eda --setup --yes    # as your normal user',
+        ],
+      },
+      {
+        kind: 'table',
+        head: ['Command', 'Effect'],
+        rows: [
+          ['`sudo apt remove eda-box`', 'Removes the program. Keeps the config, Docker data and workspace.'],
+          ['`sudo apt purge eda-box`', 'Also deletes `/etc/eda-box.conf`, the `eda-state` volume, the `eda:*` images and the `eda` container. Needs a reachable Docker daemon; otherwise it prints the commands to run yourself.'],
+        ],
+      },
+      {
+        kind: 'p',
+        text: 'The workspace is never deleted.',
       },
       {
         kind: 'code',
