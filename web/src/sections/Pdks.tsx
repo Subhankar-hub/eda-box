@@ -88,6 +88,9 @@ export function Pdks() {
             An image holds the tools. A PDK family is data in the <code>eda-state</code> volume. You choose them
             separately in <code>eda --setup</code>.
           </p>
+          <p>
+            <RichText text="Setup pulls these upstream images with GTKWave added (`ghcr.io/subhankar-hub/eda-box`). If a tag has no such image, it pulls the upstream one and warns that `gtkwave` is missing." />
+          </p>
         </div>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Container images">
           <table className="data-table">

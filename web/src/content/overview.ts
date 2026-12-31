@@ -5,7 +5,7 @@ import type { IconName } from '../components/ui/icons'
 export const PROBLEMS: readonly { problem: string; answer: string }[] = [
   {
     problem: 'Installing many EDA tools, each with its own build steps.',
-    answer: 'The tools come prebuilt in the upstream LibreLane container image.',
+    answer: 'The tools come prebuilt in the LibreLane container image, with GTKWave added.',
   },
   {
     problem: 'Managing conflicting dependencies on the host.',
@@ -54,7 +54,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     title: 'Desktop GUI integration',
-    body: 'KLayout, Magic and OpenROAD windows open on your desktop where the platform supports it.',
+    body: 'KLayout, Magic, OpenROAD and GTKWave windows open on your desktop where the platform supports it.',
     icon: 'monitor',
   },
   {
@@ -69,6 +69,7 @@ export const ROADMAP_NOW: readonly string[] = [
   'Two LibreLane images: `eda:librelane` (3.1.1) and `eda:librelane-cmos5l` (3.1.0rc1)',
   'Sky130, IHP SG13 and GF180MCU PDKs through `ciel`',
   'Host GUI support on Linux, WSL2 and macOS',
+  'GTKWave in every image for simulation waveforms',
   '`eda --doctor` diagnostics and bundled examples',
   'One-line installer that verifies the release checksum',
 ]

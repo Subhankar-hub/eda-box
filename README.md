@@ -72,7 +72,7 @@ eda librelane config.yaml        run one command
 eda klayout design.gds           GUI tools open on your desktop
 eda gtkwave counter.vcd          view a simulation waveform (VCD or FST)
 eda --no-gui yosys -V            skip the display setup
-eda --doctor                     check Docker, display, workspace, images, PDKs
+eda --doctor                     check Docker, display, workspace, images, GTKWave, PDKs
 eda --setup                      re-open the image/PDK dialog
 eda --setup --yes                no prompts: default image + Sky130
 eda --setup --image eda:librelane-cmos5l --pdk ihp-sg13 --pdk gf180mcu
