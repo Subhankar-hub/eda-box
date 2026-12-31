@@ -16,13 +16,25 @@ any_image() {
   return 1
 }
 
-# PDK families already in the volume, one per line.
+# image_family TAG   openlane or librelane. first_image FAMILY   first image tag of that family.
+image_family() { echo "$IMG_LIST" | awk -F'|' -v t="$1" '$1==t {print $4}'; }
+first_image() { echo "$IMG_LIST" | awk -F'|' -v f="$1" '$4==f {print $1; exit}'; }
+
+# Image used to install PDKs: a LibreLane image if one is installed (it has ciel), else any.
+pdk_image() {
+  for t in $(echo "$IMG_LIST" | awk -F'|' '$4=="librelane" {print $1}'); do
+    if have_image "$t"; then echo "$t"; return 0; fi
+  done
+  any_image
+}
+
+# PDK families already in the volume, one per line (ciel and volare layouts).
 installed_pdks() {
   img=$(any_image) || return 0
   docker volume inspect "$EDA_VOL" >/dev/null 2>&1 || return 0
   # shellcheck disable=SC2046
   docker run --rm $(plat_flag "$img") -v "$EDA_VOL":/eda-home:ro "$img" \
-    zsh -c 'ls /eda-home/pdk/ciel 2>/dev/null' 2>/dev/null || true
+    zsh -c 'ls /eda-home/pdk/ciel 2>/dev/null; ls /eda-home/pdk/volare 2>/dev/null; true' 2>/dev/null || true
 }
 
 # choose TITLE tag label ON|OFF ...   Selected tags land in $CHOSEN, one per line.
@@ -64,6 +76,35 @@ choose() {
   done
 }
 
+# choose_family   Ask OpenLane / LibreLane / Both. Sets $FAMILY to openlane, librelane or both.
+# The default is the family of $EDA_IMAGE. EDA_NO_WHIPTAIL=1 forces the plain prompt.
+choose_family() {
+  def=$(image_family "$EDA_IMAGE")
+  [ -n "$def" ] || def=librelane
+  if [ "${EDA_NO_WHIPTAIL:-0}" != 1 ] && command -v whiptail >/dev/null 2>&1; then
+    if ! FAMILY=$(whiptail --title "eda setup" --default-item "$def" --menu \
+        "Which flow do you want to install?\n\nArrows select. Enter continues." 15 70 3 \
+        openlane "OpenLane 2" librelane "LibreLane" both "OpenLane and LibreLane" \
+        3>&1 1>&2 2>&3); then
+      echo "eda: setup cancelled" >&2
+      exit 1
+    fi
+    return 0
+  fi
+  echo "Which flow do you want to install?" >&2
+  printf '  1) OpenLane 2\n  2) LibreLane\n  3) Both\n' >&2
+  case $def in openlane) d=1 ;; *) d=2 ;; esac
+  printf 'Number [default: %s]: ' "$d" >&2
+  read -r ans || ans=
+  [ -n "$ans" ] || ans=$d
+  case $ans in
+    1) FAMILY=openlane ;;
+    2) FAMILY=librelane ;;
+    3) FAMILY=both ;;
+    *) echo "eda: invalid choice '$ans'" >&2; exit 1 ;;
+  esac
+}
+
 # Pull SRC and tag it as TAG. If the registry has no image for this host's
 # architecture but has amd64, pull amd64 (runs under emulation).
 pull_image() {
@@ -97,11 +138,24 @@ install_pdk() {
     -v "$EDA_VOL":/eda-home "$img" \
     zsh -c '
       fam=$1 ver=$2
-      if [ -z "$ver" ]; then
-        ver=$(ciel ls-remote --pdk-family "$fam" | grep -oE "[0-9a-f]{40}" | head -n1)
+      if command -v ciel >/dev/null 2>&1; then
+        if [ -z "$ver" ]; then
+          ver=$(ciel ls-remote --pdk-family "$fam" | grep -oE "[0-9a-f]{40}" | head -n1)
+        fi
+        [ -n "$ver" ] || { echo "no ciel version found for $fam" >&2; exit 1; }
+        ciel enable --pdk-family "$fam" --pdk-root "$PDK_ROOT" "$ver"
+      else
+        # OpenLane 2 image: no ciel, volare instead. It has no IHP PDK.
+        case $fam in
+          sky130|gf180mcu) ;;
+          *) echo "PDK $fam needs a LibreLane image (run: eda --setup, choose LibreLane)" >&2; exit 1 ;;
+        esac
+        if [ -z "$ver" ]; then
+          ver=$(volare ls-remote --pdk "$fam" | grep -oE "[0-9a-f]{40}" | head -n1)
+        fi
+        [ -n "$ver" ] || { echo "no volare version found for $fam" >&2; exit 1; }
+        volare enable --pdk "$fam" --pdk-root "$PDK_ROOT" "$ver"
       fi
-      [ -n "$ver" ] || { echo "no ciel version found for $fam" >&2; exit 1; }
-      ciel enable --pdk-family "$fam" --pdk-root "$PDK_ROOT" "$ver"
     ' zsh "$fam" "$ver" || { echo "eda: PDK $fam failed to install" >&2; return 1; }
 }
 
@@ -117,12 +171,16 @@ run_setup() {
 
   # 1. Images
   if [ "$interactive" = 1 ]; then
+    choose_family
     set --
-    for tag in $(echo "$IMG_LIST" | cut -d'|' -f1); do
+    for tag in $(echo "$IMG_LIST" | awk -F'|' -v f="$FAMILY" 'f=="both" || $4==f {print $1}'); do
       label=$(echo "$IMG_LIST" | awk -F'|' -v t="$tag" '$1==t {print $3}')
       if have_image "$tag"; then
         state=OFF; label="$label [installed]"
       elif [ "$tag" = "$EDA_IMAGE" ]; then
+        state=ON
+      elif [ "$(image_family "$tag")" != "$(image_family "$EDA_IMAGE")" ] && [ "$(first_image "$(image_family "$tag")")" = "$tag" ]; then
+        # A flow other than the default's: pre-select its first image.
         state=ON
       else
         state=OFF
@@ -143,7 +201,7 @@ run_setup() {
     pull_image "$tag" "$src"
   done
 
-  img=$(any_image) || { echo "eda: no eda image installed, cannot continue" >&2; exit 1; }
+  img=$(pdk_image) || { echo "eda: no eda image installed, cannot continue" >&2; exit 1; }
 
   # 2. Volume
   if ! docker volume inspect "$EDA_VOL" >/dev/null 2>&1; then

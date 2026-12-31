@@ -108,6 +108,24 @@ EDA_PDKS="gf180mcu" "$ROOT/bin/eda" --setup --pdk sky130 </dev/null >"$TMP/out" 
 contains "setup --pdk beats EDA_PDKS" "$(cat "$MOCK_STATE/pdks")" "sky130"
 lacks "setup --pdk beats EDA_PDKS (not conf)" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
 
+fresh s6
+"$ROOT/bin/eda" --setup --image eda:openlane </dev/null >"$TMP/out" 2>&1
+contains "setup --image eda:openlane pulls OpenLane 2" "$(cat "$MOCK_STATE/log")" "pull ghcr.io/efabless/openlane2:2.3.10"
+contains "setup --image eda:openlane retags" "$(cat "$MOCK_STATE/log")" "tag ghcr.io/efabless/openlane2:2.3.10 eda:openlane"
+fresh s7
+EDA_OPENLANE_TAG=2.0.0 "$ROOT/bin/eda" --setup --image eda:openlane --image eda:librelane </dev/null >"$TMP/out" 2>&1
+contains "setup both: OpenLane tag override" "$(cat "$MOCK_STATE/log")" "pull ghcr.io/efabless/openlane2:2.0.0"
+contains "setup both: LibreLane too" "$(cat "$MOCK_STATE/log")" "tag ghcr.io/librelane/librelane:3.1.1 eda:librelane"
+
+# ---- setup: family menu (plain fallback, answers on stdin) ------------------------
+family() { ( . "$ROOT/lib/config.sh"; . "$ROOT/lib/platform.sh"; . "$ROOT/lib/setup.sh"
+  EDA_NO_WHIPTAIL=1; printf '%s\n' "$1" | { choose_family 2>/dev/null; echo "$FAMILY"; } ); }
+out=$(family 1); if [ "$out" = openlane ]; then ok "family menu: 1 = openlane"; else fail "family menu 1" "$out"; fi
+out=$(family 2); if [ "$out" = librelane ]; then ok "family menu: 2 = librelane"; else fail "family menu 2" "$out"; fi
+out=$(family 3); if [ "$out" = both ]; then ok "family menu: 3 = both"; else fail "family menu 3" "$out"; fi
+out=$(family ""); if [ "$out" = librelane ]; then ok "family menu: Enter keeps LibreLane default"; else fail "family menu default" "$out"; fi
+out=$(EDA_IMAGE=eda:openlane family ""); if [ "$out" = openlane ]; then ok "family menu: default follows EDA_IMAGE"; else fail "family menu default openlane" "$out"; fi
+
 fresh s3
 "$ROOT/bin/eda" --setup --pdk nonsense </dev/null >"$TMP/out" 2>&1; rc=$?
 if [ "$rc" -ne 0 ]; then ok "setup unknown pdk fails"; else fail "setup unknown pdk fails"; fi
@@ -137,10 +155,21 @@ out=$(EDA_DRY_RUN=1 MOCK_ARCH=arm64 "$ROOT/bin/eda" --no-gui </dev/null 2>&1)
 contains "dry run sets --platform from image" "$out" "--platform linux/arm64"
 contains "dry run default command is zsh" "$out" " zsh"
 
+# ---- run: only OpenLane installed falls back to it ------------------------------------
+fresh o
+printf 'eda:openlane\n' >"$MOCK_STATE/images"; echo eda-state >"$MOCK_STATE/volumes"; echo sky130 >"$MOCK_STATE/pdks"
+out=$(EDA_DRY_RUN=1 "$ROOT/bin/eda" --no-gui openlane --version </dev/null 2>&1)
+contains "run falls back to the installed OpenLane image" "$out" " eda:openlane openlane --version"
+out=$(EDA_IMAGE=eda:librelane-cmos5l "$ROOT/bin/eda" echo </dev/null 2>&1 || true)
+contains "explicit missing image is not replaced" "$out" "image:eda:librelane-cmos5l"
+
 # ---- doctor ---------------------------------------------------------------------
+fresh d2
+printf 'eda:librelane\n' >"$MOCK_STATE/images"; echo eda-state >"$MOCK_STATE/volumes"; echo sky130 >"$MOCK_STATE/pdks"
 out=$(EDA_UNAME=Linux "$ROOT/bin/eda" --doctor 2>&1)
 contains "doctor reports pdks" "$out" "pdks:      sky130"
 contains "doctor reports image" "$out" "image:     eda:librelane installed"
+contains "doctor lists openlane image" "$out" "image:     eda:openlane not installed"
 
 # ---- examples --------------------------------------------------------------------
 fresh e

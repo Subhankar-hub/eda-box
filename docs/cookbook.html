@@ -13,7 +13,7 @@ table { border-collapse: collapse; } th, td { border: 1px solid #ccc; padding: .
 </head>
 <body>
 <h1>EDA BOX cookbook</h1>
-<p>Commands for the tools in the <code>eda:librelane</code> image. Every command runs through <code>eda</code>, in the container, at <code>/work</code>, which is your workspace (default <code>/opt/eda-work</code>).</p>
+<p>Commands for the tools in the <code>eda:librelane</code> image (and, where noted, <code>eda:openlane</code>). Every command runs through <code>eda</code>, in the container, at <code>/work</code>, which is your workspace (default <code>/opt/eda-work</code>).</p>
 
 <h2>Enter the environment</h2>
 <pre><code>eda                       # shell
@@ -48,6 +48,13 @@ VERILOG_FILES: dir::src/counter.v
 CLOCK_PORT: clk
 CLOCK_PERIOD: 10</code></pre>
 <p class="note">Do not pass <code>--dockerized</code>. You are already inside the LibreLane image.</p>
+
+<h2>OpenLane 2</h2>
+<p>Install it with <code>eda --setup</code> and choose OpenLane or Both. If only the OpenLane image is installed, <code>eda</code> uses it. To pick it for one run, use <code>EDA_IMAGE=eda:openlane</code>.</p>
+<pre><code>eda --setup --image eda:openlane
+EDA_IMAGE=eda:openlane eda openlane --version
+EDA_IMAGE=eda:openlane eda openlane --pdk sky130A config.yaml</code></pre>
+<p class="note">The OpenLane image has no <code>ciel</code> and no IHP PDK. <code>eda --setup</code> installs sky130 and gf180mcu there with <code>volare</code>. Use a LibreLane image for <code>ihp-sg13</code>.</p>
 
 <h2>PDKs</h2>
 <pre><code>eda --setup --pdk sky130

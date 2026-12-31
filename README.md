@@ -1,6 +1,6 @@
 # EDA BOX - One Stop For Open-Source Chip Design Toolchain
 
-Run LibreLane (RTL to GDS), Yosys, OpenROAD, Magic, KLayout and the open PDKs in Docker with one
+Run LibreLane or OpenLane 2 (RTL to GDS), Yosys, OpenROAD, Magic, KLayout and the open PDKs in Docker with one
 command. KLayout, Magic and OpenROAD windows open on your desktop. Nothing is installed
 on the host except a launcher called `eda`.
 
@@ -89,8 +89,14 @@ If something is missing it opens the setup dialog. In the dialog, Space toggles 
 | --- | --- | --- |
 | `eda:librelane` | `ghcr.io/librelane/librelane:3.1.1` | default, stable |
 | `eda:librelane-cmos5l` | `ghcr.io/librelane/librelane:3.1.0rc1` | Tiny Tapeout `ihp-sg13cmos5l` flow |
+| `eda:openlane` | `ghcr.io/efabless/openlane2:2.3.10` | OpenLane 2 |
 
-Choose another stable tag with `EDA_LIBRELANE_TAG=3.1.0 eda --setup`. Select an image per run with
+`eda --setup` first asks which flow to install: OpenLane, LibreLane or both. It then lists the
+images of that flow. Without a terminal, use `eda --setup --image eda:openlane --image eda:librelane`.
+If only an OpenLane image is installed, `eda` uses it. The OpenLane image has no `ciel`, so its
+PDKs come from `volare` (sky130 and gf180mcu only). `ihp-sg13` needs a LibreLane image.
+
+Choose another tag with `EDA_LIBRELANE_TAG=3.1.0` or `EDA_OPENLANE_TAG=2.3.10` and `eda --setup`. Select an image per run with
 `EDA_IMAGE=eda:librelane-cmos5l eda ...`.
 
 ### PDKs

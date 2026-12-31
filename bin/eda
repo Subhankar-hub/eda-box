@@ -1,6 +1,6 @@
 #!/bin/sh
 # EDA BOX - One Stop For Open-Source Chip Design Toolchain.
-# Runs LibreLane/OpenLane, Yosys, OpenROAD, Magic, KLayout and friends in Docker,
+# Runs LibreLane, OpenLane, Yosys, OpenROAD, Magic, KLayout and friends in Docker,
 # with PDKs kept in a Docker volume and host GUI support.
 #
 #   eda                      shell in the container, at /work (= the workspace)
@@ -131,6 +131,11 @@ check_workspace
 
 running=$(docker inspect -f '{{.State.Running}}' "$EDA_NAME" 2>/dev/null || true)
 if [ "$running" != "true" ]; then
+  # Default image missing but another eda image (e.g. OpenLane only) is installed: use that one.
+  if [ "$EDA_IMAGE" = eda:librelane ] && ! have_image "$EDA_IMAGE" && alt=$(any_image); then
+    echo "eda: $EDA_IMAGE is not installed; using $alt" >&2
+    EDA_IMAGE=$alt
+  fi
   need=
   have_image "$EDA_IMAGE" || need=" image:$EDA_IMAGE"
   docker volume inspect "$EDA_VOL" >/dev/null 2>&1 || need="$need volume:$EDA_VOL"

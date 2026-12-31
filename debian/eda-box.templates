@@ -7,12 +7,14 @@ Description: Workspace directory for your designs:
 
 Template: eda-box/image
 Type: select
-Choices: eda:librelane, eda:librelane-cmos5l
+Choices: eda:librelane, eda:librelane-cmos5l, eda:openlane
 Default: eda:librelane
 Description: Default Docker image:
  eda:librelane is the stable LibreLane release. eda:librelane-cmos5l is the
- pre-release used for the Tiny Tapeout ihp-sg13cmos5l flow. The image is
- pulled later by "eda --setup", not during package installation.
+ pre-release used for the Tiny Tapeout ihp-sg13cmos5l flow. eda:openlane is
+ OpenLane 2. Images are pulled later by "eda --setup", which also lets you
+ install OpenLane, LibreLane or both. Nothing is pulled during package
+ installation.
 
 Template: eda-box/pdks
 Type: multiselect

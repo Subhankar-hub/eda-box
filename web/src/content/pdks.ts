@@ -65,4 +65,10 @@ export const IMAGES: readonly Image[] = [
     use: 'Tiny Tapeout `ihp-sg13cmos5l` flow',
     isDefault: false,
   },
+  {
+    tag: 'eda:openlane',
+    source: 'ghcr.io/efabless/openlane2:2.3.10',
+    use: 'OpenLane 2',
+    isDefault: false,
+  },
 ]

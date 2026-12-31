@@ -75,7 +75,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         head: ['Install question', 'Meaning'],
         rows: [
           ['Workspace directory', 'Mounted at `/work` in the container. Must be an absolute path outside `/home`. Default `/opt/eda-work`.'],
-          ['Default Docker image', '`eda:librelane` (stable) or `eda:librelane-cmos5l` (Tiny Tapeout ihp-sg13cmos5l). Default `eda:librelane`.'],
+          ['Default Docker image', '`eda:librelane` (stable), `eda:librelane-cmos5l` (Tiny Tapeout ihp-sg13cmos5l) or `eda:openlane` (OpenLane 2). Default `eda:librelane`. `eda --setup` lets you install OpenLane, LibreLane or both.'],
           ['PDKs to install by default', '`sky130`, `ihp-sg13`, `gf180mcu`. Space marks a PDK, Enter continues. Mark all three to get all of them. Default `sky130`.'],
         ],
       },
@@ -153,6 +153,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
           ['`EDA_IMAGE`', '`eda:librelane`'],
           ['`EDA_NAME`', '`eda` (container name; a running container is reused)'],
           ['`EDA_LIBRELANE_TAG`', '`3.1.1`'],
+          ['`EDA_OPENLANE_TAG`', '`2.3.10`'],
         ],
       },
       {
@@ -160,6 +161,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         title: 'Examples',
         lines: [
           'EDA_LIBRELANE_TAG=3.1.0 eda --setup        # another stable LibreLane tag',
+          'EDA_OPENLANE_TAG=2.3.10 eda --setup        # another OpenLane 2 tag',
           'EDA_IMAGE=eda:librelane-cmos5l eda ...     # pick an image for one run',
         ],
       },
