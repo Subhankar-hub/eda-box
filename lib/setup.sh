@@ -105,10 +105,10 @@ choose_family() {
   esac
 }
 
-# Pull SRC and tag it as TAG. If the registry has no image for this host's
+# pull_src SRC   Pull SRC. If the registry has no image for this host's
 # architecture but has amd64, pull amd64 (runs under emulation).
-pull_image() {
-  tag=$1; src=$2
+pull_src() {
+  src=$1
   plat=
   if manifest=$(docker manifest inspect "$src" 2>/dev/null) && [ -n "$manifest" ]; then
     harch=$(host_arch)
@@ -121,6 +121,18 @@ pull_image() {
   echo "eda: pulling $src" >&2
   # shellcheck disable=SC2086
   docker pull $plat "$src"
+}
+
+# pull_image TAG SRC [FALLBACK]   Pull SRC and tag it as TAG. If that fails and FALLBACK
+# differs, pull FALLBACK instead (an upstream image, which has no gtkwave).
+pull_image() {
+  tag=$1; src=$2; fallback=${3:-}
+  if ! pull_src "$src"; then
+    if [ -z "$fallback" ] || [ "$fallback" = "$src" ]; then return 1; fi
+    echo "eda: could not pull $src; using upstream $fallback (no gtkwave in this image)" >&2
+    src=$fallback
+    pull_src "$src" || return 1
+  fi
   docker tag "$src" "$tag"
 }
 
@@ -198,7 +210,8 @@ run_setup() {
       echo "eda: unknown image '$tag' (known: $(echo "$IMG_LIST" | cut -d'|' -f1 | tr '\n' ' '))" >&2
       exit 1
     fi
-    pull_image "$tag" "$src"
+    fallback=$(echo "$IMG_LIST" | awk -F'|' -v t="$tag" '$1==t {print $5}')
+    pull_image "$tag" "$src" "$fallback" || { echo "eda: failed to pull $tag" >&2; exit 1; }
   done
 
   img=$(pdk_image) || { echo "eda: no eda image installed, cannot continue" >&2; exit 1; }

@@ -7,7 +7,7 @@ export const STAGES: readonly Stage[] = [
     name: 'RTL Design',
     short: 'RTL',
     description: 'Write Verilog or SystemVerilog, then simulate and lint it before synthesis.',
-    tools: ['iverilog', 'verilator'],
+    tools: ['iverilog', 'gtkwave', 'verilator'],
   },
   {
     id: 'synthesis',

@@ -48,7 +48,7 @@ Build the package locally: `packaging/build-deb.sh`, then
 | Config | `/etc/eda-box.conf` |
 | Command | `/usr/local/bin/eda` |
 | PDKs, caches, shell state | Docker volume `eda-state` |
-| Tools | Docker image `eda:librelane` (from `ghcr.io/librelane/librelane`) |
+| Tools | Docker image `eda:librelane` (`ghcr.io/librelane/librelane` plus GTKWave) |
 
 Nothing is written to your home directory. Put your designs in `/opt/eda-work`.
 
@@ -70,6 +70,7 @@ exists, which is slow. Native Windows (outside WSL2) is not supported.
 eda                              shell at /work
 eda librelane config.yaml        run one command
 eda klayout design.gds           GUI tools open on your desktop
+eda gtkwave counter.vcd          view a simulation waveform (VCD or FST)
 eda --no-gui yosys -V            skip the display setup
 eda --doctor                     check Docker, display, workspace, images, PDKs
 eda --setup                      re-open the image/PDK dialog
@@ -87,14 +88,20 @@ If something is missing it opens the setup dialog. In the dialog, Space toggles 
 
 | Tag | Source | Use |
 | --- | --- | --- |
-| `eda:librelane` | `ghcr.io/librelane/librelane:3.1.1` | default, stable |
-| `eda:librelane-cmos5l` | `ghcr.io/librelane/librelane:3.1.0rc1` | Tiny Tapeout `ihp-sg13cmos5l` flow |
-| `eda:openlane` | `ghcr.io/efabless/openlane2:2.3.10` | OpenLane 2 |
+| `eda:librelane` | `ghcr.io/librelane/librelane:3.1.1` + GTKWave | default, stable |
+| `eda:librelane-cmos5l` | `ghcr.io/librelane/librelane:3.1.0rc1` + GTKWave | Tiny Tapeout `ihp-sg13cmos5l` flow |
+| `eda:openlane` | `ghcr.io/efabless/openlane2:2.3.10` + GTKWave | OpenLane 2 |
 
 `eda --setup` first asks which flow to install: OpenLane, LibreLane or both. It then lists the
 images of that flow. Without a terminal, use `eda --setup --image eda:openlane --image eda:librelane`.
 If only an OpenLane image is installed, `eda` uses it. The OpenLane image has no `ciel`, so its
 PDKs come from `volare` (sky130 and gf180mcu only). `ihp-sg13` needs a LibreLane image.
+
+The upstream images have no GTKWave, so `eda --setup` pulls images built from `docker/Dockerfile`
+(`ghcr.io/subhankar-hub/eda-box:<flow>-<tag>`, amd64 and arm64, GTKWave 3.3.x). If a tag has no such
+image, for example a custom `EDA_OPENLANE_TAG`, setup pulls the upstream image and warns that
+`gtkwave` is missing. `eda --doctor` shows a `gtkwave:` line for each installed image. Set
+`EDA_REGISTRY=` (empty) to always use the upstream images.
 
 Choose another tag with `EDA_LIBRELANE_TAG=3.1.0` or `EDA_OPENLANE_TAG=2.3.10` and `eda --setup`. Select an image per run with
 `EDA_IMAGE=eda:librelane-cmos5l eda ...`.
@@ -120,6 +127,7 @@ Environment variables override `/etc/eda-box.conf`, which overrides the defaults
 | `EDA_IMAGE` | `eda:librelane` |
 | `EDA_NAME` | `eda` (container name; a running container is reused) |
 | `EDA_LIBRELANE_TAG` | `3.1.1` |
+| `EDA_REGISTRY` | `ghcr.io/subhankar-hub/eda-box` (empty = upstream images, no GTKWave) |
 | `EDA_PDKS` | empty (= `sky130`); PDKs that `eda --setup --yes` installs |
 
 ## One-line install

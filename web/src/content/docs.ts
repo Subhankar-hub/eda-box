@@ -122,7 +122,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
           ['Config', '`/etc/eda-box.conf`'],
           ['Command', '`/usr/local/bin/eda`'],
           ['PDKs, caches, shell state', 'Docker volume `eda-state`'],
-          ['Tools', 'Docker image `eda:librelane` (from `ghcr.io/librelane/librelane`)'],
+          ['Tools', 'Docker image `eda:librelane` (`ghcr.io/librelane/librelane` plus GTKWave)'],
         ],
       },
       { kind: 'p', text: 'Nothing is written to your home directory. Put your designs in `/opt/eda-work`.' },
@@ -154,6 +154,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
           ['`EDA_NAME`', '`eda` (container name; a running container is reused)'],
           ['`EDA_LIBRELANE_TAG`', '`3.1.1`'],
           ['`EDA_OPENLANE_TAG`', '`2.3.10`'],
+          ['`EDA_REGISTRY`', '`ghcr.io/subhankar-hub/eda-box` (empty = upstream images, no GTKWave)'],
         ],
       },
       {
@@ -183,11 +184,12 @@ export const DOC_SECTIONS: readonly DocSection[] = [
           ['`magic`, `netgen`', 'Layout, DRC, extraction, LVS'],
           ['`klayout`', 'GDS viewer and DRC'],
           ['`iverilog`, `vvp`, `verilator`', 'Simulation and lint'],
+          ['`gtkwave`', 'Waveform viewer for VCD and FST files'],
         ],
       },
       {
         kind: 'p',
-        text: 'The exact set and versions come from the upstream `ghcr.io/librelane/librelane` image. Check with `eda yosys -V` and `eda librelane --version`.',
+        text: 'The exact set and versions come from the upstream `ghcr.io/librelane/librelane` image, plus GTKWave 3.3.x added by the eda-box image build. Check with `eda yosys -V` and `eda librelane --version`.',
       },
     ],
   },
@@ -255,6 +257,11 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         kind: 'p',
         text: '`iverilog` compiles the testbench and design, and `vvp` runs the result. `verilator --lint-only` checks the RTL without a testbench.',
       },
+      { kind: 'code', title: 'View the waveform', lines: ['eda gtkwave counter.vcd'] },
+      {
+        kind: 'p',
+        text: 'A testbench that calls `$dumpfile("counter.vcd")` writes the waveform to the directory where `vvp` runs. GTKWave opens on your desktop and reads VCD and FST files. If `eda --doctor` prints `gtkwave: ... missing`, the image came from upstream; run `eda --setup --image eda:librelane` again or check `EDA_REGISTRY`.',
+      },
     ],
   },
   {
@@ -291,9 +298,14 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         kind: 'table',
         head: ['Tag', 'Source', 'Use'],
         rows: [
-          ['`eda:librelane`', '`ghcr.io/librelane/librelane:3.1.1`', 'default, stable'],
-          ['`eda:librelane-cmos5l`', '`ghcr.io/librelane/librelane:3.1.0rc1`', 'Tiny Tapeout `ihp-sg13cmos5l` flow'],
+          ['`eda:librelane`', '`ghcr.io/subhankar-hub/eda-box:librelane-3.1.1`', 'default, stable'],
+          ['`eda:librelane-cmos5l`', '`ghcr.io/subhankar-hub/eda-box:librelane-3.1.0rc1`', 'Tiny Tapeout `ihp-sg13cmos5l` flow'],
+          ['`eda:openlane`', '`ghcr.io/subhankar-hub/eda-box:openlane-2.3.10`', 'OpenLane 2'],
         ],
+      },
+      {
+        kind: 'p',
+        text: 'These are the upstream LibreLane and OpenLane 2 images plus GTKWave, built from `docker/Dockerfile` for amd64 and arm64. If a tag has no eda-box image, setup pulls the upstream one and warns that `gtkwave` is missing.',
       },
       {
         kind: 'code',
@@ -310,7 +322,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
     group: 'GUI',
     title: 'GUI tools',
     blocks: [
-      { kind: 'code', lines: ['eda klayout design.gds', 'eda magic', 'eda openroad -gui'] },
+      { kind: 'code', lines: ['eda klayout design.gds', 'eda magic', 'eda openroad -gui', 'eda gtkwave counter.vcd'] },
       {
         kind: 'p',
         text: 'They open on your desktop. If not, run `eda --doctor`; it names the missing piece (X server, XQuartz, WSLg). Use `eda --no-gui` to skip the display setup.',

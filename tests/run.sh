@@ -83,7 +83,7 @@ contains "guard relative path" "$out" "absolute path"
 
 # ---- setup: non-interactive --------------------------------------------------
 fresh s
-"$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1
+EDA_REGISTRY= "$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1
 log=$(cat "$MOCK_STATE/log")
 contains "setup --yes pulls default image" "$log" "pull ghcr.io/librelane/librelane:3.1.1"
 contains "setup --yes retags image" "$log" "tag ghcr.io/librelane/librelane:3.1.1 eda:librelane"
@@ -92,7 +92,7 @@ contains "setup --yes installs sky130" "$(cat "$MOCK_STATE/pdks")" "sky130"
 lacks "setup --yes skips other pdks" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
 
 fresh s2
-"$ROOT/bin/eda" --setup --image eda:librelane-cmos5l --pdk ihp-sg13 --pdk gf180mcu </dev/null >"$TMP/out" 2>&1
+EDA_REGISTRY= "$ROOT/bin/eda" --setup --image eda:librelane-cmos5l --pdk ihp-sg13 --pdk gf180mcu </dev/null >"$TMP/out" 2>&1
 contains "setup --image selects cmos5l" "$(cat "$MOCK_STATE/log")" "librelane:3.1.0rc1"
 contains "setup --pdk ihp-sg13" "$(cat "$MOCK_STATE/pdks")" "ihp-sg13"
 contains "setup --pdk gf180mcu" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
@@ -109,13 +109,36 @@ contains "setup --pdk beats EDA_PDKS" "$(cat "$MOCK_STATE/pdks")" "sky130"
 lacks "setup --pdk beats EDA_PDKS (not conf)" "$(cat "$MOCK_STATE/pdks")" "gf180mcu"
 
 fresh s6
-"$ROOT/bin/eda" --setup --image eda:openlane </dev/null >"$TMP/out" 2>&1
+EDA_REGISTRY= "$ROOT/bin/eda" --setup --image eda:openlane </dev/null >"$TMP/out" 2>&1
 contains "setup --image eda:openlane pulls OpenLane 2" "$(cat "$MOCK_STATE/log")" "pull ghcr.io/efabless/openlane2:2.3.10"
 contains "setup --image eda:openlane retags" "$(cat "$MOCK_STATE/log")" "tag ghcr.io/efabless/openlane2:2.3.10 eda:openlane"
 fresh s7
-EDA_OPENLANE_TAG=2.0.0 "$ROOT/bin/eda" --setup --image eda:openlane --image eda:librelane </dev/null >"$TMP/out" 2>&1
+EDA_REGISTRY= EDA_OPENLANE_TAG=2.0.0 "$ROOT/bin/eda" --setup --image eda:openlane --image eda:librelane </dev/null >"$TMP/out" 2>&1
 contains "setup both: OpenLane tag override" "$(cat "$MOCK_STATE/log")" "pull ghcr.io/efabless/openlane2:2.0.0"
 contains "setup both: LibreLane too" "$(cat "$MOCK_STATE/log")" "tag ghcr.io/librelane/librelane:3.1.1 eda:librelane"
+
+# ---- setup: eda-box registry images (with gtkwave) and upstream fallback ----------------
+fresh g1
+"$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1
+log=$(cat "$MOCK_STATE/log")
+contains "setup pulls the eda-box image by default" "$log" "pull ghcr.io/subhankar-hub/eda-box:librelane-3.1.1"
+contains "setup retags the eda-box image" "$log" "tag ghcr.io/subhankar-hub/eda-box:librelane-3.1.1 eda:librelane"
+lacks "setup does not pull upstream when the registry works" "$log" "pull ghcr.io/librelane/librelane"
+fresh g2
+"$ROOT/bin/eda" --setup --image eda:openlane </dev/null >"$TMP/out" 2>&1
+contains "setup pulls the eda-box OpenLane image" "$(cat "$MOCK_STATE/log")" "pull ghcr.io/subhankar-hub/eda-box:openlane-2.3.10"
+fresh g3
+EDA_REGISTRY=example.test/box "$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1
+contains "EDA_REGISTRY selects another registry" "$(cat "$MOCK_STATE/log")" "pull example.test/box:librelane-3.1.1"
+fresh g4
+MOCK_PULL_FAIL=eda-box "$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1; rc=$?
+if [ "$rc" -eq 0 ]; then ok "setup falls back to upstream when the registry pull fails"; else fail "setup fallback" "$(tail -3 "$TMP/out" | tr '\n' ' ')"; fi
+contains "fallback pulls upstream" "$(cat "$MOCK_STATE/log")" "pull ghcr.io/librelane/librelane:3.1.1"
+contains "fallback retags upstream as the eda tag" "$(cat "$MOCK_STATE/log")" "tag ghcr.io/librelane/librelane:3.1.1 eda:librelane"
+contains "fallback warns that gtkwave is missing" "$(cat "$TMP/out")" "no gtkwave"
+fresh g5
+MOCK_PULL_FAIL=librelane "$ROOT/bin/eda" --setup --yes </dev/null >"$TMP/out" 2>&1; rc=$?
+if [ "$rc" -ne 0 ]; then ok "setup fails when registry and upstream both fail"; else fail "setup fails when both pulls fail"; fi
 
 # ---- setup: family menu (plain fallback, answers on stdin) ------------------------
 family() {
@@ -172,6 +195,11 @@ out=$(EDA_UNAME=Linux "$ROOT/bin/eda" --doctor 2>&1)
 contains "doctor reports pdks" "$out" "pdks:      sky130"
 contains "doctor reports image" "$out" "image:     eda:librelane installed"
 contains "doctor lists openlane image" "$out" "image:     eda:openlane not installed"
+contains "doctor reports gtkwave present" "$out" "gtkwave:   eda:librelane ok"
+lacks "doctor skips gtkwave for images not installed" "$out" "gtkwave:   eda:openlane"
+out=$(MOCK_NO_GTKWAVE=1 EDA_UNAME=Linux "$ROOT/bin/eda" --doctor 2>&1); rc=$?
+contains "doctor reports gtkwave missing" "$out" "gtkwave:   eda:librelane missing"
+if [ "$rc" -eq 0 ]; then ok "doctor: missing gtkwave does not fail the check"; else fail "doctor gtkwave exit code" "rc=$rc"; fi
 
 # ---- examples --------------------------------------------------------------------
 fresh e

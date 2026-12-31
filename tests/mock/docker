@@ -25,7 +25,11 @@ case "$1" in
     esac
     exit $?
     ;;
-  pull) exit 0 ;;
+  pull)
+    # MOCK_PULL_FAIL: fail pulls whose reference contains this text
+    [ -n "${MOCK_PULL_FAIL:-}" ] && case "$*" in *"$MOCK_PULL_FAIL"*) exit 1 ;; esac
+    exit 0
+    ;;
   tag)  echo "$3" >>"$MOCK_STATE/images"; exit 0 ;;
   rmi)  grep -vx "$2" "$MOCK_STATE/images" >"$MOCK_STATE/i.tmp" || true; mv "$MOCK_STATE/i.tmp" "$MOCK_STATE/images"; exit 0 ;;
   manifest) exit 1 ;;
@@ -34,6 +38,7 @@ case "$1" in
   rm) exit 0 ;;
   run)
     case "$*" in
+      *"command -v gtkwave"*) [ -z "${MOCK_NO_GTKWAVE:-}" ]; exit $? ;;
       *"ls /eda-home/pdk/ciel"*) cat "$MOCK_STATE/pdks" ;;
       *"ciel enable"*)
         # last two args: family and version

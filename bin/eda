@@ -1,6 +1,6 @@
 #!/bin/sh
 # EDA BOX - One Stop For Open-Source Chip Design Toolchain.
-# Runs LibreLane, OpenLane, Yosys, OpenROAD, Magic, KLayout and friends in Docker,
+# Runs LibreLane, OpenLane, Yosys, OpenROAD, Magic, KLayout, GTKWave and friends in Docker,
 # with PDKs kept in a Docker volume and host GUI support.
 #
 #   eda                      shell in the container, at /work (= the workspace)
@@ -58,7 +58,17 @@ doctor() {
   gui_setup
   if [ -n "$GUI_FLAGS" ]; then echo "gui:       ok"; else echo "gui:       off - ${GUI_NOTE:-unknown reason}"; fi
   for t in $(echo "$IMG_LIST" | cut -d'|' -f1); do
-    if have_image "$t"; then echo "image:     $t installed"; else echo "image:     $t not installed"; fi
+    if have_image "$t"; then
+      echo "image:     $t installed"
+      # shellcheck disable=SC2046
+      if docker run --rm $(plat_flag "$t") "$t" zsh -c 'command -v gtkwave' >/dev/null 2>&1; then
+        echo "gtkwave:   $t ok"
+      else
+        echo "gtkwave:   $t missing (update with: eda --setup --image $t)"
+      fi
+    else
+      echo "image:     $t not installed"
+    fi
   done
   if docker volume inspect "$EDA_VOL" >/dev/null 2>&1; then
     echo "volume:    $EDA_VOL present"

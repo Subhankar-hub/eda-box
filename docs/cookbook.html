@@ -33,8 +33,9 @@ eda --setup               # pick images and PDKs again</code></pre>
 <tr><td><code>magic</code>, <code>netgen</code></td><td>Layout, DRC, extraction, LVS</td></tr>
 <tr><td><code>klayout</code></td><td>GDS viewer and DRC</td></tr>
 <tr><td><code>iverilog</code>, <code>vvp</code>, <code>verilator</code></td><td>Simulation and lint</td></tr>
+<tr><td><code>gtkwave</code></td><td>Waveform viewer for VCD and FST files</td></tr>
 </table>
-<p>The exact set and versions come from the upstream <code>ghcr.io/librelane/librelane</code> image. Check with <code>eda yosys -V</code>, <code>eda librelane --version</code>.</p>
+<p>The exact set and versions come from the upstream <code>ghcr.io/librelane/librelane</code> image. <code>gtkwave</code> (3.3.x) is added by the eda-box image build. Check with <code>eda yosys -V</code>, <code>eda librelane --version</code>.</p>
 
 <h2>LibreLane</h2>
 <pre><code>eda librelane --help
@@ -71,11 +72,15 @@ eda yosys -s synth.ys</code></pre>
 <pre><code>eda iverilog -g2012 -o /tmp/counter.vvp tb/counter_tb.v src/counter.v
 eda vvp /tmp/counter.vvp
 eda verilator --lint-only -Wall --top-module counter src/counter.v</code></pre>
+<p>A testbench that calls <code>$dumpfile("counter.vcd")</code> writes the waveform to the directory where <code>vvp</code> runs. Open it on your desktop:</p>
+<pre><code>eda gtkwave counter.vcd</code></pre>
+<p class="note">If <code>eda --doctor</code> prints <code>gtkwave: ... missing</code>, the image came from upstream. Run <code>eda --setup --image eda:librelane</code> again, or see <code>EDA_REGISTRY</code>.</p>
 
 <h2>GUI tools</h2>
 <pre><code>eda klayout design.gds
 eda magic
-eda openroad -gui</code></pre>
+eda openroad -gui
+eda gtkwave counter.vcd</code></pre>
 <p>They open on your desktop. If not, run <code>eda --doctor</code>; it names the missing piece (X server, XQuartz, WSLg).</p>
 
 <h2>Examples</h2>

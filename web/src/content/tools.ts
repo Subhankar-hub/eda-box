@@ -78,6 +78,15 @@ export const TOOLS: readonly Tool[] = [
     icon: 'wave',
   },
   {
+    id: 'gtkwave',
+    name: 'GTKWave',
+    commands: ['gtkwave'],
+    role: 'Waveform viewing',
+    description: 'Opens VCD and FST waveforms from simulation runs on your desktop.',
+    url: 'https://gtkwave.sourceforge.net/',
+    icon: 'wave',
+  },
+  {
     id: 'verilator',
     name: 'Verilator',
     commands: ['verilator'],

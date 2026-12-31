@@ -65,9 +65,10 @@ describe('PDKs and images', () => {
   it('list exactly the images in lib/config.sh', () => {
     const tag = /EDA_LIBRELANE_TAG=\$\{EDA_LIBRELANE_TAG:-([^}]+)\}/.exec(configSh)![1]
     const olTag = /EDA_OPENLANE_TAG=\$\{EDA_OPENLANE_TAG:-([^}]+)\}/.exec(configSh)![1]
-    const fromConfig = listFromConfig('IMG_LIST').map(([t, src]) => ({
+    // Column 5 of IMG_LIST is the upstream image. Column 2 is the eda-box image built from it.
+    const fromConfig = listFromConfig('IMG_LIST').map(([t, , , , upstream]) => ({
       tag: t,
-      source: src.replace('${EDA_LIBRELANE_TAG}', tag).replace('${EDA_OPENLANE_TAG}', olTag),
+      source: upstream.replace('${EDA_LIBRELANE_TAG}', tag).replace('${EDA_OPENLANE_TAG}', olTag),
     }))
     expect(IMAGES.map((i) => ({ tag: i.tag, source: i.source }))).toEqual(fromConfig)
   })
@@ -92,6 +93,7 @@ describe('Cookbook', () => {
     'eda vvp /tmp/counter.vvp',
     'eda verilator --lint-only -Wall --top-module counter src/counter.v',
     'eda klayout design.gds',
+    'eda gtkwave counter.vcd',
     'eda magic',
     'eda openroad -gui',
     'eda --examples',
