@@ -118,8 +118,10 @@ contains "setup both: OpenLane tag override" "$(cat "$MOCK_STATE/log")" "pull gh
 contains "setup both: LibreLane too" "$(cat "$MOCK_STATE/log")" "tag ghcr.io/librelane/librelane:3.1.1 eda:librelane"
 
 # ---- setup: family menu (plain fallback, answers on stdin) ------------------------
-family() { ( . "$ROOT/lib/config.sh"; . "$ROOT/lib/platform.sh"; . "$ROOT/lib/setup.sh"
-  EDA_NO_WHIPTAIL=1; printf '%s\n' "$1" | { choose_family 2>/dev/null; echo "$FAMILY"; } ); }
+family() {
+  printf '%s\n' "$1" | EDA_NO_WHIPTAIL=1 R=$ROOT sh -c \
+    '. "$R/lib/config.sh"; . "$R/lib/platform.sh"; . "$R/lib/setup.sh"; choose_family 2>/dev/null; echo "$FAMILY"'
+}
 out=$(family 1); if [ "$out" = openlane ]; then ok "family menu: 1 = openlane"; else fail "family menu 1" "$out"; fi
 out=$(family 2); if [ "$out" = librelane ]; then ok "family menu: 2 = librelane"; else fail "family menu 2" "$out"; fi
 out=$(family 3); if [ "$out" = both ]; then ok "family menu: 3 = both"; else fail "family menu 3" "$out"; fi
