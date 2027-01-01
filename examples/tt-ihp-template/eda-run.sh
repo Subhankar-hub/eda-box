@@ -3,7 +3,8 @@
 # ttihp27a / CMOS5L flow requires). Works from the host or from inside the container.
 # On the host it starts a one-shot container named eda-cmos5l, or execs into it if running.
 #
-# First copy this example into your eda workspace:  eda --copy-example tt-ihp-template
+# First copy this example into your projects:  eda --copy-example tt-ihp-template
+# (creates ~/Projects/tt-ihp-template). This script works from any directory inside it.
 # Needs the eda:librelane-cmos5l image and the ihp-sg13 PDK (eda --setup).
 #
 #   ./eda-run.sh ./eda-setup.sh                          one-time Python env (cocotb, tt tools)
@@ -12,7 +13,7 @@
 #   ./eda-run.sh ./harden.sh                             RTL -> GDS with the TT flow
 #   ./eda-run.sh                                         interactive shell (zsh)
 [ "$#" -eq 0 ] && set -- zsh
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")" && pwd -P)
 
 # Already inside the container: just set up the env and run.
 if [ -d /eda-home ] && command -v librelane >/dev/null 2>&1; then
@@ -23,11 +24,16 @@ if ! command -v eda >/dev/null 2>&1; then
   echo "eda-run.sh: the 'eda' command is not installed. See the project README." >&2
   exit 1
 fi
-ws=$(eda --print-workspace)
+cd "$here"
+ws=$(eda --print-workspace) || {
+  echo "eda-run.sh: this directory is not inside a project under ~/Projects." >&2
+  echo "            Copy it there first: eda --copy-example tt-ihp-template" >&2
+  exit 1
+}
 case $here in
-  "$ws"/*) rel=${here#"$ws"} ;;
+  "$ws"|"$ws"/*) rel=${here#"$ws"} ;;
   *)
-    echo "eda-run.sh: this directory is not inside the eda workspace ($ws)." >&2
+    echo "eda-run.sh: this directory is not inside the mounted project ($ws)." >&2
     echo "            Copy it there first: eda --copy-example tt-ihp-template" >&2
     exit 1
     ;;

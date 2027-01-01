@@ -1,10 +1,3 @@
-Template: eda-box/workspace
-Type: string
-Default: /opt/eda-work
-Description: Workspace directory for your designs:
- Directory mounted at /work inside the EDA container. It must be an absolute
- path outside /home. It is never deleted when the package is removed or purged.
-
 Template: eda-box/image
 Type: select
 Choices: eda:librelane, eda:librelane-cmos5l, eda:openlane
@@ -23,8 +16,3 @@ Default: sky130
 Description: PDKs to install by default:
  These PDKs are installed into the Docker volume by "eda --setup --yes".
  Nothing is downloaded during package installation.
-
-Template: eda-box/bad-workspace
-Type: error
-Description: Invalid workspace directory
- The workspace must be an absolute path and must not be /, /home, or under /home.

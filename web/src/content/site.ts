@@ -38,7 +38,7 @@ export const NAV_SECTIONS: readonly NavItem[] = [
 // Where things live after install.sh (README "What you get").
 export const INSTALL_LAYOUT: readonly { piece: string; where: string }[] = [
   { piece: 'Project files', where: '`/opt/eda-box`' },
-  { piece: 'Workspace (mounted at `/work`, owned by you)', where: '`/opt/eda-work`' },
+  { piece: 'Your designs (the current project is mounted at `/work`)', where: '`~/Projects/<project_dir>`' },
   { piece: 'Config', where: '`/etc/eda-box.conf`' },
   { piece: 'Command', where: '`/usr/local/bin/eda`' },
   { piece: 'PDKs, caches, shell state', where: 'Docker volume `eda-state`' },

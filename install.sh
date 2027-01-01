@@ -1,11 +1,11 @@
 #!/bin/sh
 # Install EDA BOX system-wide. Run from a clone:  ./install.sh
 #
-# Puts files under /opt, never under $HOME. Asks for your sudo password once, only if a
-# target directory is not writable by you.
+# Puts the tool under /opt, never under $HOME. Asks for your sudo password once, only if a
+# target directory is not writable by you. Your designs stay in ~/Projects/<project_dir>:
+# run `eda` inside one and it is mounted at /work.
 #
 #   --prefix DIR      project files         (default /opt/eda-box)
-#   --workspace DIR   mounted at /work      (default /opt/eda-work, owned by you)
 #   --bin-dir DIR     where `eda` is linked (default /usr/local/bin)
 #   --conf FILE       config file           (default /etc/eda-box.conf)
 #   --no-setup        do not offer the image/PDK dialog afterwards
@@ -13,7 +13,6 @@ set -eu
 
 SRC=$(cd "$(dirname "$0")" && pwd)
 PREFIX=${EDA_PREFIX:-/opt/eda-box}
-WORKSPACE=${EDA_WORKSPACE:-/opt/eda-work}
 BIN_DIR=${EDA_BIN_DIR:-/usr/local/bin}
 CONF=${EDA_CONF_FILE:-/etc/eda-box.conf}
 RUN_SETUP=1
@@ -21,20 +20,19 @@ RUN_SETUP=1
 while [ "$#" -gt 0 ]; do
   case $1 in
     --prefix)    PREFIX=$2; shift ;;
-    --workspace) WORKSPACE=$2; shift ;;
     --bin-dir)   BIN_DIR=$2; shift ;;
     --conf)      CONF=$2; shift ;;
     --no-setup)  RUN_SETUP=0 ;;
-    -h|--help)   sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)   sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "install: unknown option '$1'" >&2; exit 1 ;;
   esac
   shift
 done
 
-for p in "$PREFIX" "$WORKSPACE" "$BIN_DIR" "$CONF"; do
+for p in "$PREFIX" "$BIN_DIR" "$CONF"; do
   case $p in /*) ;; *) echo "install: '$p' must be an absolute path" >&2; exit 1 ;; esac
 done
-case $PREFIX$WORKSPACE in
+case $PREFIX in
   "$HOME"|"$HOME"/*) [ "${EDA_ALLOW_HOME:-0}" = 1 ] || {
     echo "install: refusing to install under \$HOME ($HOME). Use /opt paths." >&2; exit 1; } ;;
 esac
@@ -62,7 +60,7 @@ ancestor() {
   echo "$d"
 }
 need_sudo=0
-for p in "$PREFIX" "$WORKSPACE" "$BIN_DIR" "$CONF"; do
+for p in "$PREFIX" "$BIN_DIR" "$CONF"; do
   [ -w "$(ancestor "$p")" ] || need_sudo=1
 done
 SUDO=
@@ -76,23 +74,16 @@ if [ "$need_sudo" = 1 ] && [ "$(id -u)" -ne 0 ]; then
   SUDO=sudo
 fi
 
-OWNER=${SUDO_USER:-$(id -un)}
-GROUP=$(id -gn "$OWNER")
-
 # ---- install ------------------------------------------------------------------
 echo "install: copying project to $PREFIX"
 $SUDO mkdir -p "$PREFIX"
 (cd "$SRC" && tar -cf - bin lib examples docs LICENSE README.md VERSION install.sh uninstall.sh) \
   | $SUDO tar -xf - -C "$PREFIX"
 
-echo "install: workspace $WORKSPACE (owner $OWNER)"
-$SUDO mkdir -p "$WORKSPACE"
-$SUDO chown "$OWNER:$GROUP" "$WORKSPACE"
-
 echo "install: writing $CONF"
 $SUDO mkdir -p "$(dirname "$CONF")"
-printf '# Written by EDA BOX install.sh. Environment variables override these.\nEDA_WORKSPACE=%s\nEDA_VOL=eda-state\nEDA_IMAGE=eda:librelane\n' \
-  "$WORKSPACE" | $SUDO tee "$CONF" >/dev/null
+printf '# Written by EDA BOX install.sh. Environment variables override these.\n# Designs live in $HOME/Projects/<project_dir>; set EDA_PROJECTS_DIR to use another parent.\nEDA_VOL=eda-state\nEDA_IMAGE=eda:librelane\n' \
+  | $SUDO tee "$CONF" >/dev/null
 
 echo "install: linking $BIN_DIR/eda"
 $SUDO mkdir -p "$BIN_DIR"
@@ -104,12 +95,11 @@ case ":$PATH:" in
 esac
 
 if [ "$(uname -s)" = Darwin ]; then
-  echo "install: macOS: Docker Desktop must share $WORKSPACE."
-  echo "         Settings > Resources > File sharing > add /opt, then Apply & restart."
+  echo "install: macOS: Docker Desktop shares /Users by default, so ~/Projects works as is."
   echo "         GUI tools need XQuartz: brew install --cask xquartz (enable network clients)."
 fi
 
-echo "install: done. Try:  eda --doctor"
+echo "install: done. Start a project:  mkdir -p ~/Projects/myproject && cd ~/Projects/myproject && eda"
 
 if [ "$RUN_SETUP" = 1 ] && [ -t 0 ] && [ -t 1 ]; then
   printf 'Choose images and PDKs now? [Y/n] '

@@ -6,7 +6,7 @@
 EDA_CONF_FILE=${EDA_CONF_FILE:-/etc/eda-box.conf}
 
 # Remember environment overrides, load the conf file, then re-apply the overrides.
-_eda_keys="EDA_WORKSPACE EDA_VOL EDA_IMAGE EDA_NAME EDA_LIBRELANE_TAG EDA_OPENLANE_TAG EDA_REGISTRY EDA_PDKS"
+_eda_keys="EDA_WORKSPACE EDA_PROJECTS_DIR EDA_VOL EDA_IMAGE EDA_NAME EDA_LIBRELANE_TAG EDA_OPENLANE_TAG EDA_REGISTRY EDA_PDKS"
 for _k in $_eda_keys; do
   eval "_env_$_k=\${$_k-__unset__}"
 done
@@ -23,7 +23,10 @@ for _k in $_eda_keys; do
 done
 unset _k _v
 
-EDA_WORKSPACE=${EDA_WORKSPACE:-/opt/eda-work}
+# Designs live in $EDA_PROJECTS_DIR/<project_dir>. `eda` run inside one of them mounts that
+# project at /work. EDA_WORKSPACE is an optional override that mounts one fixed directory instead.
+EDA_PROJECTS_DIR=${EDA_PROJECTS_DIR:-$HOME/Projects}
+EDA_WORKSPACE=${EDA_WORKSPACE:-}
 EDA_VOL=${EDA_VOL:-eda-state}
 EDA_IMAGE=${EDA_IMAGE:-eda:librelane}
 EDA_NAME=${EDA_NAME:-eda}

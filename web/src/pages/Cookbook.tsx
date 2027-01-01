@@ -128,7 +128,7 @@ export default function Cookbook() {
           <h1>Cookbook</h1>
           <p className="section-lede">
             Commands for the tools in the <code>eda:librelane</code> image. Every command runs through <code>eda</code>,
-            in the container, at <code>/work</code>, which is your workspace (default <code>/opt/eda-work</code>).
+            in the container, at <code>/work</code>, which is your current project (<code>~/Projects/&lt;project_dir&gt;</code>).
           </p>
         </div>
       </div>

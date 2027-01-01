@@ -4,7 +4,7 @@ A small Verilog counter taken through the LibreLane flow on Sky130.
 
 ```
 eda --copy-example counter
-cd /opt/eda-work/counter          # or your EDA_WORKSPACE
+cd ~/Projects/counter
 eda iverilog -g2012 -o /tmp/c.vvp tb/counter_tb.v src/counter.v    # compile the testbench
 eda vvp /tmp/c.vvp                                                 # simulate, writes counter.vcd
 eda gtkwave counter.vcd                                            # view the waveform

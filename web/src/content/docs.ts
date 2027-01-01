@@ -20,7 +20,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'Every command runs through `eda`, in the container, at `/work`. That is your workspace, `/opt/eda-work` by default.',
+        text: 'Every command runs through `eda`, in the container, at `/work`. That is your current project: run `eda` inside `~/Projects/<project_dir>` and only that directory is mounted.',
       },
       {
         kind: 'code',
@@ -29,7 +29,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
           'eda                       # shell',
           'eda yosys -V              # one command',
           'eda --no-gui librelane config.yaml',
-          'eda --doctor              # check Docker, display, workspace, images, GTKWave, PDKs',
+          'eda --doctor              # check Docker, display, project, images, GTKWave, PDKs',
           'eda --setup               # pick images and PDKs again',
         ],
       },
@@ -74,7 +74,6 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         kind: 'table',
         head: ['Install question', 'Meaning'],
         rows: [
-          ['Workspace directory', 'Mounted at `/work` in the container. Must be an absolute path outside `/home`. Default `/opt/eda-work`.'],
           ['Default Docker image', '`eda:librelane` (stable), `eda:librelane-cmos5l` (Tiny Tapeout ihp-sg13cmos5l) or `eda:openlane` (OpenLane 2). Default `eda:librelane`. `eda --setup` lets you install OpenLane, LibreLane or both.'],
           ['PDKs to install by default', '`sky130`, `ihp-sg13`, `gf180mcu`. Space marks a PDK, Enter continues. Mark all three to get all of them. Default `sky130`.'],
         ],
@@ -96,13 +95,13 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         kind: 'table',
         head: ['Command', 'Effect'],
         rows: [
-          ['`sudo apt remove eda-box`', 'Removes the program. Keeps the config, Docker data and workspace.'],
+          ['`sudo apt remove eda-box`', 'Removes the program. Keeps the config, Docker data and your projects.'],
           ['`sudo apt purge eda-box`', 'Also deletes `/etc/eda-box.conf`, the `eda-state` volume, the `eda:*` images and the `eda` container. Needs a reachable Docker daemon; otherwise it prints the commands to run yourself.'],
         ],
       },
       {
         kind: 'p',
-        text: 'The workspace is never deleted.',
+        text: 'Your projects are never deleted.',
       },
       {
         kind: 'code',
@@ -118,14 +117,21 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         head: ['Piece', 'Where'],
         rows: [
           ['Project files', '`/opt/eda-box`'],
-          ['Workspace (mounted at `/work`, owned by you)', '`/opt/eda-work`'],
+          ['Your designs (the current project is mounted at `/work`)', '`~/Projects/<project_dir>`'],
           ['Config', '`/etc/eda-box.conf`'],
           ['Command', '`/usr/local/bin/eda`'],
           ['PDKs, caches, shell state', 'Docker volume `eda-state`'],
           ['Tools', 'Docker image `eda:librelane` (`ghcr.io/librelane/librelane` plus GTKWave)'],
         ],
       },
-      { kind: 'p', text: 'Nothing is written to your home directory. Put your designs in `/opt/eda-work`.' },
+      {
+        kind: 'p',
+        text: 'The tool is installed under `/opt`. Keep each design in `~/Projects/<project_dir>`, `cd` into it and run `eda`. That project is mounted at `/work`. Running `eda` from a subdirectory such as `~/Projects/foo/rtl` mounts `~/Projects/foo` and starts in `/work/rtl`. One `eda` container runs at a time: exit the first shell (or run `docker stop eda`) before using another project.',
+      },
+      {
+        kind: 'code',
+        lines: ['mkdir -p ~/Projects/myproject && cd ~/Projects/myproject', 'eda                      # shell at /work = ~/Projects/myproject', 'eda --print-workspace    # the host path that is mounted'],
+      },
       { kind: 'h3', text: 'Uninstall' },
       {
         kind: 'code',
@@ -135,7 +141,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
           '/opt/eda-box/uninstall.sh --purge  # deletes the volume and images without asking',
         ],
       },
-      { kind: 'p', text: 'Your workspace is never deleted.' },
+      { kind: 'p', text: 'Your projects are never deleted.' },
     ],
   },
   {
@@ -148,7 +154,8 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         kind: 'table',
         head: ['Variable', 'Default'],
         rows: [
-          ['`EDA_WORKSPACE`', '`/opt/eda-work`'],
+          ['`EDA_PROJECTS_DIR`', '`$HOME/Projects` (each project is a subdirectory)'],
+          ['`EDA_WORKSPACE`', 'empty. If set, this one directory is mounted at `/work` instead of the current project'],
           ['`EDA_VOL`', '`eda-state`'],
           ['`EDA_IMAGE`', '`eda:librelane`'],
           ['`EDA_NAME`', '`eda` (container name; a running container is reused)'],
@@ -348,7 +355,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         kind: 'list',
         items: [
           '**Cannot talk to the Docker daemon:** start Docker, or `sudo usermod -aG docker $USER` and log in again.',
-          '**macOS: Docker cannot mount `/opt`:** Docker Desktop › Settings › Resources › File sharing › add `/opt`, then Apply & restart.',
+          '**macOS: Docker cannot mount your project:** Docker Desktop › Settings › Resources › File sharing › add the parent folder of your projects, then Apply & restart.',
           '**A PDK failed to install:** run `eda --setup --pdk NAME` again. Network access to GitHub is required.',
           '**`gtkwave: ... missing` in `eda --doctor`:** the image came from upstream. Run `eda --setup --image eda:librelane` again, and check that `EDA_REGISTRY` is not empty.',
           '**GTKWave does not open:** it needs a display like the other GUI tools. See GUI troubleshooting. `gtkwave --version` also fails without a display.',
@@ -371,7 +378,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
         kind: 'code',
         lines: [
           'eda --copy-example counter',
-          'cd /opt/eda-work/counter          # or your EDA_WORKSPACE',
+          'cd ~/Projects/counter',
           'eda iverilog -g2012 -o /tmp/c.vvp tb/counter_tb.v src/counter.v    # compile the testbench',
           'eda vvp /tmp/c.vvp                                                 # simulate, writes counter.vcd',
           'eda gtkwave counter.vcd                                            # view the waveform',
@@ -384,13 +391,13 @@ export const DOC_SECTIONS: readonly DocSection[] = [
       { kind: 'h3', text: 'tt-ihp-template: Tiny Tapeout on IHP' },
       {
         kind: 'p',
-        text: 'Copy it into the workspace, then run its commands through `./eda-run.sh`. It needs the `eda:librelane-cmos5l` image and the `ihp-sg13` PDK.',
+        text: 'Copy it into `~/Projects`, then run its commands through `./eda-run.sh`. It needs the `eda:librelane-cmos5l` image and the `ihp-sg13` PDK.',
       },
       {
         kind: 'code',
         lines: [
           'eda --copy-example tt-ihp-template',
-          'cd /opt/eda-work/tt-ihp-template',
+          'cd ~/Projects/tt-ihp-template',
           './eda-run.sh ./eda-setup.sh                          # one-time Python env',
           './eda-run.sh python3 test/run.py                     # RTL simulation',
           "./eda-run.sh sh -c 'GATES=yes python3 test/run.py'   # gate-level simulation",

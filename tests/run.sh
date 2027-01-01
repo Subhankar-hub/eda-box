@@ -69,8 +69,10 @@ EDA_NO_GUI=0; PATH=$ORIG_PATH
 printf 'EDA_WORKSPACE=/opt/from-conf\nEDA_VOL=conf-vol\n' >"$TMP/c.conf"
 out=$(EDA_CONF_FILE=$TMP/c.conf EDA_VOL=env-vol sh -c ". $ROOT/lib/config.sh; echo \$EDA_WORKSPACE \$EDA_VOL")
 if [ "$out" = "/opt/from-conf env-vol" ]; then ok "config: env beats conf, conf beats default"; else fail "config precedence" "$out"; fi
-out=$(EDA_CONF_FILE=$TMP/none sh -c ". $ROOT/lib/config.sh; echo \$EDA_WORKSPACE")
-if [ "$out" = /opt/eda-work ]; then ok "config: default workspace is /opt/eda-work"; else fail "config default" "$out"; fi
+out=$(env -u EDA_WORKSPACE -u EDA_PROJECTS_DIR HOME=/home/u EDA_CONF_FILE=$TMP/none sh -c ". $ROOT/lib/config.sh; echo \"[\$EDA_WORKSPACE] \$EDA_PROJECTS_DIR\"")
+if [ "$out" = "[] /home/u/Projects" ]; then ok "config: no fixed workspace, projects dir is \$HOME/Projects"; else fail "config default" "$out"; fi
+out=$(env -u EDA_WORKSPACE EDA_PROJECTS_DIR=/srv/p EDA_CONF_FILE=$TMP/none sh -c ". $ROOT/lib/config.sh; echo \$EDA_PROJECTS_DIR")
+if [ "$out" = /srv/p ]; then ok "config: EDA_PROJECTS_DIR override"; else fail "config projects override" "$out"; fi
 
 # ---- guard ------------------------------------------------------------------
 fresh g
@@ -80,6 +82,53 @@ out=$(EDA_WORKSPACE=$TMP/nope "$ROOT/bin/eda" --doctor 2>&1)
 contains "guard missing workspace" "$out" "does not exist"
 out=$(EDA_WORKSPACE=relative/dir "$ROOT/bin/eda" --doctor 2>&1)
 contains "guard relative path" "$out" "absolute path"
+
+# ---- project mode: the project under $EDA_PROJECTS_DIR is mounted at /work -----------------
+fresh p
+PH=$TMP/phome; mkdir -p "$PH/Projects/foo/rtl" "$PH/Projects/with space" "$PH/elsewhere"
+PR=$(cd "$PH/Projects" && pwd -P)
+printf 'eda:librelane\n' >"$MOCK_STATE/images"; echo eda-state >"$MOCK_STATE/volumes"; echo sky130 >"$MOCK_STATE/pdks"
+proj() { # proj DIR [eda args...]: run eda in DIR in project mode
+  d=$1; shift
+  (cd "$d" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/Projects" "$ROOT/bin/eda" "$@" </dev/null 2>&1)
+}
+out=$(proj "$PH/Projects/foo" --print-workspace)
+if [ "$out" = "$PR/foo" ]; then ok "project: --print-workspace prints the project dir"; else fail "project root" "$out"; fi
+out=$(proj "$PH/Projects/foo/rtl" --print-workspace)
+if [ "$out" = "$PR/foo" ]; then ok "project: subdirectory resolves to its project"; else fail "project subdir" "$out"; fi
+out=$(proj "$PH/Projects/with space" --print-workspace)
+if [ "$out" = "$PR/with space" ]; then ok "project: path with a space"; else fail "project space" "$out"; fi
+out=$(cd "$PH/Projects/foo" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/Projects" EDA_DRY_RUN=1 "$ROOT/bin/eda" --no-gui librelane --version </dev/null 2>&1)
+contains "project: dry run mounts the project at /work" "$out" "-v $PR/foo:/work -w /work "
+out=$(cd "$PH/Projects/foo/rtl" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/Projects" EDA_DRY_RUN=1 "$ROOT/bin/eda" --no-gui </dev/null 2>&1)
+contains "project: subdirectory starts in /work/rtl" "$out" "-v $PR/foo:/work -w /work/rtl "
+out=$(proj "$PH/elsewhere" --print-workspace); rc=$?
+if [ "$rc" -ne 0 ]; then contains "project: outside Projects is refused" "$out" "inside a project directory"; else fail "project outside refused" "rc=0"; fi
+out=$(proj "$PH/Projects" --print-workspace); rc=$?
+if [ "$rc" -ne 0 ]; then ok "project: Projects itself is refused"; else fail "project root dir refused" "$out"; fi
+out=$(cd "$PH/Projects/foo" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/none" "$ROOT/bin/eda" --print-workspace 2>&1); rc=$?
+if [ "$rc" -ne 0 ]; then contains "project: missing Projects dir explains" "$out" "does not exist"; else fail "project missing dir" "$out"; fi
+out=$(cd "$PH/Projects/foo" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR=rel "$ROOT/bin/eda" --print-workspace 2>&1)
+contains "project: relative EDA_PROJECTS_DIR refused" "$out" "absolute path"
+out=$(cd "$PH/elsewhere" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/Projects" "$ROOT/bin/eda" --doctor 2>&1); rc=$?
+contains "project: doctor outside a project says none" "$out" "project:   none here"
+if [ "$rc" -eq 0 ]; then ok "project: doctor outside a project is not a failure"; else fail "doctor outside project rc" "$out"; fi
+out=$(cd "$PH/Projects/foo" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/Projects" "$ROOT/bin/eda" --doctor 2>&1)
+contains "project: doctor reports the project" "$out" "project:   $PR/foo (ok)"
+# an explicit EDA_WORKSPACE still mounts that fixed directory
+out=$(cd "$PH/elsewhere" && EDA_WORKSPACE="$PH/elsewhere" EDA_PROJECTS_DIR="$PH/Projects" "$ROOT/bin/eda" --print-workspace 2>&1)
+if [ "$out" = "$PH/elsewhere" ]; then ok "project: EDA_WORKSPACE override mounts a fixed dir"; else fail "workspace override" "$out"; fi
+# a running container for another project is not reused
+out=$(cd "$PH/Projects/foo" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/Projects" MOCK_RUNNING_MOUNT="$PR/other" "$ROOT/bin/eda" true </dev/null 2>&1); rc=$?
+if [ "$rc" -ne 0 ]; then contains "project: running container for another project is refused" "$out" "already running for $PR/other"; else fail "mismatch refused" "rc=0"; fi
+: >"$MOCK_STATE/log"
+out=$(cd "$PH/Projects/foo/rtl" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/Projects" MOCK_RUNNING_MOUNT="$PR/foo" "$ROOT/bin/eda" true </dev/null 2>&1); rc=$?
+if [ "$rc" -eq 0 ]; then ok "project: running container for the same project is reused"; else fail "same project reused" "$out"; fi
+contains "project: exec starts in the matching subdirectory" "$(cat "$MOCK_STATE/log")" "-w /work/rtl eda true"
+# --copy-example creates ~/Projects/<name>
+out=$(cd "$PH/elsewhere" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$PH/newparent" "$ROOT/bin/eda" --copy-example counter 2>&1)
+if [ -f "$PH/newparent/counter/config.yaml" ]; then ok "project: copy-example creates the projects dir and the project"; else fail "copy-example project mode" "$out"; fi
+contains "project: copy-example says what to do next" "$out" "cd $PH/newparent/counter && eda"
 
 # ---- setup: non-interactive --------------------------------------------------
 fresh s
@@ -212,18 +261,23 @@ if "$ROOT/bin/eda" --copy-example counter >/dev/null 2>&1; then fail "copy-examp
 # ---- install / uninstall -------------------------------------------------------------
 fresh i
 P=$TMP/inst/opt/eda-box; W=$TMP/inst/opt/eda-work; B=$TMP/inst/bin; C=$TMP/inst/etc/eda.conf
-(cd "$ROOT" && ./install.sh --prefix "$P" --workspace "$W" --bin-dir "$B" --conf "$C" --no-setup) >"$TMP/out" 2>&1
+(cd "$ROOT" && ./install.sh --prefix "$P" --bin-dir "$B" --conf "$C" --no-setup) >"$TMP/out" 2>&1
 if [ -x "$P/bin/eda" ]; then ok "install copies launcher"; else fail "install copies launcher" "$(tail -3 "$TMP/out")"; fi
 if [ -L "$B/eda" ]; then ok "install links eda"; else fail "install links eda"; fi
-if [ -d "$W" ]; then ok "install creates workspace"; else fail "install creates workspace"; fi
-contains "install writes conf" "$(cat "$C" 2>/dev/null)" "EDA_WORKSPACE=$W"
-out=$(env -u EDA_WORKSPACE EDA_CONF_FILE="$C" "$B/eda" --print-workspace)
-if [ "$out" = "$W" ]; then ok "installed eda reads its conf through the symlink"; else fail "installed eda conf" "$out"; fi
-out=$(HOME=$TMP/home "$ROOT/install.sh" --prefix "$TMP/home/eda" --workspace "$TMP/home/w" --no-setup 2>&1); rc=$?
+if [ ! -e "$W" ]; then ok "install creates no workspace directory"; else fail "install creates no workspace"; fi
+lacks "install conf has no fixed workspace" "$(cat "$C" 2>/dev/null)" "EDA_WORKSPACE"
+contains "install writes conf" "$(cat "$C" 2>/dev/null)" "EDA_VOL=eda-state"
+mkdir -p "$TMP/inst/home/Projects/demo"
+out=$(cd "$TMP/inst/home/Projects/demo" && env -u EDA_WORKSPACE EDA_PROJECTS_DIR="$TMP/inst/home/Projects" EDA_CONF_FILE="$C" "$B/eda" --print-workspace)
+if [ "$out" = "$(cd "$TMP/inst/home/Projects/demo" && pwd -P)" ]; then ok "installed eda reads its conf through the symlink"; else fail "installed eda conf" "$out"; fi
+out=$("$ROOT/install.sh" --workspace "$W" --no-setup 2>&1); rc=$?
+if [ "$rc" -ne 0 ]; then contains "install no longer has --workspace" "$out" "unknown option"; else fail "install --workspace removed" "exit code was 0"; fi
+out=$(HOME=$TMP/home "$ROOT/install.sh" --prefix "$TMP/home/eda" --no-setup 2>&1); rc=$?
 if [ "$rc" -ne 0 ]; then contains "install refuses \$HOME" "$out" "refusing to install under"; else fail "install refuses \$HOME" "exit code was 0"; fi
-out=$(cd "$ROOT" && ./install.sh --workspace relative --no-setup 2>&1); rc=$?
+out=$(cd "$ROOT" && ./install.sh --prefix relative --no-setup 2>&1); rc=$?
 if [ "$rc" -ne 0 ]; then ok "install rejects relative paths"; else fail "install rejects relative paths"; fi
 echo eda-state >"$MOCK_STATE/volumes"
+mkdir -p "$W"; printf 'EDA_WORKSPACE=%s\n' "$W" >>"$C"   # a legacy conf that still names a workspace
 (cd "$ROOT" && ./uninstall.sh --prefix "$P" --bin-dir "$B" --conf "$C") >"$TMP/out" 2>&1 </dev/null
 if [ ! -e "$P" ] && [ ! -e "$B/eda" ] && [ ! -e "$C" ]; then ok "uninstall removes files"; else fail "uninstall removes files" "$(cat "$TMP/out")"; fi
 if [ -d "$W" ]; then ok "uninstall keeps workspace"; else fail "uninstall keeps workspace"; fi
@@ -236,15 +290,15 @@ cp -R "$ROOT" "$R/pkg/$N"; rm -rf "$R/pkg/$N/.git"
 (cd "$R/pkg" && tar -czf "$R/$N.tar.gz" "$N")
 if command -v sha256sum >/dev/null 2>&1; then sum=$(sha256sum "$R/$N.tar.gz" | awk '{print $1}'); else sum=$(shasum -a 256 "$R/$N.tar.gz" | awk '{print $1}'); fi
 echo "$sum  $N.tar.gz" >"$R/$N.tar.gz.sha256"
-BP=$TMP/boot/eda-box; BW=$TMP/boot/work; BB=$TMP/boot/bin; BC=$TMP/boot/eda.conf
+BP=$TMP/boot/eda-box; BB=$TMP/boot/bin; BC=$TMP/boot/eda.conf
 EDA_BOX_VERSION=$V EDA_BOX_BASE_URL=file://$R \
-  INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
+  INSTALL_ARGS="--prefix $BP --bin-dir $BB --conf $BC --no-setup" \
   sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null
 if [ -x "$BP/bin/eda" ]; then ok "bootstrap installs a verified release"; else fail "bootstrap installs" "$(tail -4 "$TMP/out")"; fi
 echo "deadbeef  $N.tar.gz" >"$R/$N.tar.gz.sha256"
 rm -rf "${TMP:?}/boot"
 EDA_BOX_VERSION=$V EDA_BOX_BASE_URL=file://$R \
-  INSTALL_ARGS="--prefix $BP --workspace $BW --bin-dir $BB --conf $BC --no-setup" \
+  INSTALL_ARGS="--prefix $BP --bin-dir $BB --conf $BC --no-setup" \
   sh "$ROOT/bootstrap.sh" >"$TMP/out" 2>&1 </dev/null; rc=$?
 if [ "$rc" -ne 0 ] && [ ! -e "$BP" ]; then ok "bootstrap aborts on checksum mismatch"; else fail "bootstrap checksum mismatch"; fi
 

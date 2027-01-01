@@ -30,7 +30,7 @@ function Wide() {
       <title id="env-title">How EDA-Box is put together</title>
       <desc id="env-desc">
         On the host, one EDA-Box container holds LibreLane, Yosys, OpenROAD, Magic and KLayout and runs the RTL to GDS
-        flow. PDKs live in the eda-state Docker volume. Your designs live in /opt/eda-work, mounted at /work.
+        flow. PDKs live in the eda-state Docker volume. Your project in ~/Projects/name is mounted at /work.
       </desc>
       <Defs id="env-grid-wide" />
 
@@ -100,7 +100,7 @@ function Wide() {
 
       <path d="M252 352a4 4 0 0 1 4-4h62l10 10h124a4 4 0 0 1 4 4v66a4 4 0 0 1-4 4H256a4 4 0 0 1-4-4Z" className="env-store" />
       <text x="270" y="388" className="env-node-title">
-        /opt/eda-work
+        ~/Projects/name
       </text>
       <text x="270" y="406" className="env-mono">
         mounted at /work
@@ -131,7 +131,7 @@ function Compact() {
       <title id="env-title-c">How EDA-Box is put together</title>
       <desc id="env-desc-c">
         On the host, one EDA-Box container holds LibreLane, Yosys, OpenROAD, Magic and KLayout and runs the RTL to GDS
-        flow. PDKs live in the eda-state Docker volume. Your designs live in /opt/eda-work, mounted at /work.
+        flow. PDKs live in the eda-state Docker volume. Your project in ~/Projects/name is mounted at /work.
       </desc>
       <Defs id="env-grid-compact" />
       <rect x="4" y="4" width="332" height="492" rx="12" className="env-host" />
@@ -213,7 +213,7 @@ function Compact() {
 
       <path d="M176 354a4 4 0 0 1 4-4h50l9 9h81a4 4 0 0 1 4 4v104a4 4 0 0 1-4 4H180a4 4 0 0 1-4-4Z" className="env-store" />
       <text x="190" y="390" className="env-node-title">
-        /opt/eda-work
+        ~/Projects/name
       </text>
       <text x="190" y="408" className="env-small">
         mounted at /work

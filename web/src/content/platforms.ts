@@ -41,7 +41,7 @@ export const PLATFORMS: readonly Platform[] = [
     id: 'macos',
     name: 'macOS',
     icon: 'laptop',
-    needs: ['Docker Desktop', 'Docker Desktop must share `/opt` (Settings › Resources › File sharing)'],
+    needs: ['Docker Desktop', 'Docker Desktop shares `/Users` by default, so `~/Projects` works (Settings › Resources › File sharing)'],
     gui: 'XQuartz: `brew install --cask xquartz`, log out and in, then allow network clients.',
     notes: ['Apple Silicon runs the amd64 image under emulation if no arm64 image exists, which is slow.'],
     links: [

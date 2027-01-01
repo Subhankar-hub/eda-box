@@ -23,17 +23,17 @@ eda --setup           # as your normal user: pulls the image and PDKs
 
 Or install a downloaded `.deb` from the Releases page: `sudo apt install ./eda-box_X.Y.Z_all.deb`.
 
-The install asks three questions (workspace, default image, default PDKs). Non-interactive
+The install asks two questions (default image, default PDKs). Non-interactive
 installs use the defaults. Change the answers later with `sudo dpkg-reconfigure eda-box`; they are
 stored in `/etc/eda-box.conf`. Docker is recommended, not required, and nothing is downloaded
 during `apt install`.
 
 | Command | Effect |
 | --- | --- |
-| `sudo apt remove eda-box` | removes the program; keeps the config, Docker data and workspace |
+| `sudo apt remove eda-box` | removes the program; keeps the config, Docker data and your projects |
 | `sudo apt purge eda-box` | also removes `/etc/eda-box.conf`, the `eda-state` volume, the `eda:*` images and the `eda` container |
 
-Your workspace (`/opt/eda-work` by default) is never deleted. Purge needs a reachable Docker
+Your projects in `~/Projects` are never deleted. Purge needs a reachable Docker
 daemon to clear Docker data; otherwise it prints the commands to run yourself.
 
 Build the package locally: `packaging/build-deb.sh`, then
@@ -44,13 +44,27 @@ Build the package locally: `packaging/build-deb.sh`, then
 | Piece | Where |
 | --- | --- |
 | Project files | `/opt/eda-box` |
-| Workspace (mounted at `/work`, owned by you) | `/opt/eda-work` |
+| Your designs (the current project is mounted at `/work`) | `~/Projects/<project_dir>` |
 | Config | `/etc/eda-box.conf` |
 | Command | `/usr/local/bin/eda` |
 | PDKs, caches, shell state | Docker volume `eda-state` |
 | Tools | Docker image `eda:librelane` (`ghcr.io/librelane/librelane` plus GTKWave) |
 
-Nothing is written to your home directory. Put your designs in `/opt/eda-work`.
+The tool itself is installed under `/opt`. Keep each design in `~/Projects/<project_dir>`, `cd`
+into it and run `eda`. That project is mounted at `/work`, and the rest of your home directory is
+not visible in the container. Running `eda` from a subdirectory such as `~/Projects/foo/rtl`
+mounts `~/Projects/foo` and starts the shell in `/work/rtl`.
+
+```
+mkdir -p ~/Projects/myproject && cd ~/Projects/myproject
+eda                    # shell at /work = ~/Projects/myproject
+eda --print-workspace  # the host path that is mounted
+```
+
+One `eda` container runs at a time. Starting `eda` in a second project while the first shell is
+still open stops with a message; exit the first shell, or run `docker stop eda`. To use a
+different parent folder, set `EDA_PROJECTS_DIR`. To mount one fixed directory whatever the current
+directory is, set `EDA_WORKSPACE`.
 
 ## Requirements
 
@@ -60,24 +74,24 @@ Nothing is written to your home directory. Put your designs in `/opt/eda-work`.
 | WSL2 (Windows 11 or recent Windows 10) | Docker Desktop with WSL integration, or Docker Engine inside WSL | WSLg, built in |
 | macOS | Docker Desktop | [XQuartz](https://www.xquartz.org): `brew install --cask xquartz`, log out and in, then enable *Allow connections from network clients* |
 
-macOS also needs Docker Desktop to share `/opt`: Settings > Resources > File sharing > add `/opt`,
-then Apply & restart. Apple Silicon runs the amd64 image under emulation if no arm64 image
+macOS: Docker Desktop shares `/Users` by default, so `~/Projects` works as is. If you move the
+projects folder elsewhere, add it under Settings > Resources > File sharing. Apple Silicon runs the amd64 image under emulation if no arm64 image
 exists, which is slow. Native Windows (outside WSL2) is not supported.
 
 ## Using it
 
 ```
-eda                              shell at /work
+eda                              shell at /work (run it inside ~/Projects/<project_dir>)
 eda librelane config.yaml        run one command
 eda klayout design.gds           GUI tools open on your desktop
 eda gtkwave counter.vcd          view a simulation waveform (VCD or FST)
 eda --no-gui yosys -V            skip the display setup
-eda --doctor                     check Docker, display, workspace, images, GTKWave, PDKs
+eda --doctor                     check Docker, display, project, images, GTKWave, PDKs
 eda --setup                      re-open the image/PDK dialog
 eda --setup --yes                no prompts: default image + Sky130
 eda --setup --image eda:librelane-cmos5l --pdk ihp-sg13 --pdk gf180mcu
 eda --examples                   list examples
-eda --copy-example counter       copy an example into the workspace
+eda --copy-example counter       copy an example into ~/Projects
 ```
 
 On every start `eda` checks that the image, the `eda-state` volume and at least one PDK exist.
@@ -122,7 +136,8 @@ Environment variables override `/etc/eda-box.conf`, which overrides the defaults
 
 | Variable | Default |
 | --- | --- |
-| `EDA_WORKSPACE` | `/opt/eda-work` |
+| `EDA_PROJECTS_DIR` | `$HOME/Projects` (each project is a subdirectory) |
+| `EDA_WORKSPACE` | empty. If set, this one directory is mounted at `/work` instead of the current project |
 | `EDA_VOL` | `eda-state` |
 | `EDA_IMAGE` | `eda:librelane` |
 | `EDA_NAME` | `eda` (container name; a running container is reused) |
@@ -138,7 +153,7 @@ curl -fsSL https://github.com/Subhankar-hub/eda-box/releases/download/v1.0.0/boo
 
 It downloads one pinned release tarball, verifies its SHA-256, and runs `install.sh`. To inspect
 first, download `bootstrap.sh`, read it, then run `sh bootstrap.sh`. Pass installer options with
-`INSTALL_ARGS="--workspace /opt/mywork"`.
+`INSTALL_ARGS="--prefix /opt/mybox"`.
 
 ## Uninstall
 
@@ -147,7 +162,7 @@ first, download `bootstrap.sh`, read it, then run `sh bootstrap.sh`. Pass instal
 /opt/eda-box/uninstall.sh --purge  # deletes the volume and images without asking
 ```
 
-Your workspace is never deleted.
+Your projects are never deleted.
 
 ## Troubleshooting
 
@@ -157,7 +172,7 @@ Start with `eda --doctor`.
 - **No GUI on Linux:** check `echo $DISPLAY`. Under Wayland, XWayland must be running.
 - **No GUI on macOS:** start XQuartz, enable network clients, then run `xhost +localhost`.
 - **No GUI on WSL:** `ls /mnt/wslg/.X11-unix` must exist. Run `wsl --update` from Windows.
-- **macOS: Docker cannot mount `/opt`:** add it under File sharing, as above.
+- **macOS: Docker cannot mount your project:** add its parent folder under File sharing, as above.
 - **A PDK failed to install:** run `eda --setup --pdk NAME` again. Network access to GitHub is required.
 
 ## Development

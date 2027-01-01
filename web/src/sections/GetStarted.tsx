@@ -21,7 +21,7 @@ const STEPS = [
     title: 'Select the image and PDKs',
     body: 'The first run opens a dialog. Space toggles `[*]`; Enter continues.',
   },
-  { title: 'Start working in /work', body: 'Your workspace `/opt/eda-work` is mounted at `/work`.' },
+  { title: 'Start working in /work', body: '`cd` into `~/Projects/<project_dir>` and run `eda`. That project is mounted at `/work`.' },
 ] as const
 
 export function GetStarted() {

@@ -10,12 +10,12 @@ export PATH
 
 case "$1" in
   purge)
-    VOL=eda-state; NAME=eda; WORKSPACE=/opt/eda-work
+    VOL=eda-state; NAME=eda
     if [ -r "$CONF" ]; then
-      EDA_VOL=; EDA_NAME=; EDA_WORKSPACE=
+      EDA_VOL=; EDA_NAME=
       # shellcheck disable=SC1090
       . "$CONF" || true
-      VOL=${EDA_VOL:-eda-state}; NAME=${EDA_NAME:-eda}; WORKSPACE=${EDA_WORKSPACE:-/opt/eda-work}
+      VOL=${EDA_VOL:-eda-state}; NAME=${EDA_NAME:-eda}
     fi
 
     if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
@@ -48,7 +48,7 @@ case "$1" in
     rm -f "$CONF" "$CONF.ucf-old" "$CONF.ucf-new" "$CONF.ucf-dist"
     rm -rf /opt/eda-box
 
-    echo "eda-box: kept your workspace $WORKSPACE (delete it yourself if you no longer need it)" >&2
+    echo "eda-box: your projects in ~/Projects are never touched" >&2
     if command -v db_purge >/dev/null 2>&1; then
       db_purge || true
     fi
